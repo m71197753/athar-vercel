@@ -149,8 +149,6 @@ cat > "$OUT/static/blob-upload-shim.js" <<'ZZEOF'
       setH.call(this, "authorization", "Bearer " + t);
       setH.call(this, "x-api-version", "13");
       setH.call(this, "x-vercel-blob-access", "private");
-      setH.call(this, "x-add-random-suffix", "0");
-      setH.call(this, "x-allow-overwrite", "0");
       if (this.__ct) setH.call(this, "x-content-type", this.__ct);
       if (store) setH.call(this, "x-vercel-blob-store-id", store);
       setH.call(this, "x-api-blob-request-id", store + ":" + Date.now() + ":" + Math.random().toString(16).slice(2));

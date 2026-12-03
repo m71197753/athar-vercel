@@ -237,4 +237,6 @@ edit("artifacts/athar-students/src/admin/AdminNotificationsPanel.tsx", "    if (
 edit("artifacts/athar-students/src/admin/AdminNotificationsPanel.tsx", "        void refresh();\n        onOpenSubmissions();", "        void refresh();\n        go();");
 edit("artifacts/athar-students/src/admin/AdminPage.tsx", "onOpenSubmissions={() => { setFocusSubmissions(true); setTab('academy'); }}", "onOpenSubmissions={() => { setFocusSubmissions(true); setTab('academy'); }}\n        onOpenGraduates={() => setTab('graduates')}");
 
+// 23. Dialogs opened inside a page were pushed below the screen: .page-wrap kept a transform after its rise-in animation, which made position:fixed scrims relative to the page instead of the screen.
+fs.appendFileSync(path.join(root, "artifacts/athar-students/src/typography.css"), "\n.page-wrap{animation-fill-mode:none !important;transform:none !important}\n.dialog-scrim{position:fixed !important;inset:0 !important;overflow-y:auto}\n.achievement-dialog{max-height:min(90dvh,880px)}\n");
 console.log("phone-patch: applied");

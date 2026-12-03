@@ -207,4 +207,7 @@ edit("artifacts/athar-students/src/sections/CustomSectionPage.tsx", "type Course
 edit("artifacts/athar-students/src/sections/CustomSectionPage.tsx", "return matchesFilter && (!normalizedSearch || searchableText.includes(normalizedSearch));", "return matchesFilter && (!normalizedSearch || searchableText.includes(normalizedSearch) || normMatch(searchableText, normalizedSearch));");
 fs.appendFileSync(path.join(root, "artifacts/athar-students/src/sections/custom-sections.css"), "\n" + ".cs-hero-search{box-sizing:border-box;width:100%;overflow:hidden}\n.cs-hero-search input,.custom-course-page .cs-hero-search input{background:transparent !important;color:#0f172a !important;border:0 !important;box-shadow:none !important;outline:0 !important;padding:0 !important;margin:0 !important;width:100%;min-width:0;min-height:48px;font-size:16px;border-radius:0 !important}\n.cs-hero-search input::placeholder{color:#64748b !important}\n" + "\n");
 
+// 18. Mobile: hide the floating install button (stray box at the left edge) and stop any sideways page shift.
+fs.appendFileSync(path.join(root, "artifacts/athar-students/src/typography.css"), "\n@media (max-width:900px){.install-app{display:none !important}html,body{overflow-x:hidden !important;max-width:100vw !important;width:100% !important;position:relative}#root{max-width:100vw;overflow-x:clip}header,.app-header,.topbar{max-width:100vw;box-sizing:border-box}}\n");
+
 console.log("phone-patch: applied");

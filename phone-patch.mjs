@@ -97,4 +97,8 @@ for (const f of ["artifacts/athar-students/src/languages/study-ui/language-study
   fs.appendFileSync(path.join(root, f), "\n" + LANG_CSS + "\n");
 }
 
+// 6. External links: open in the phone's real browser (new tab), not inside the installed app or an in-app view.
+const LINKS_JS = "(function(){var inApp=function(){var ua=navigator.userAgent;return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||(navigator as any).standalone===true||ua.indexOf('; wv)')>-1||/FBAN|FBAV|Instagram|WhatsApp|Line|Telegram/i.test(ua);};document.addEventListener('click',function(e: any){if(e.defaultPrevented||e.button>0||e.metaKey||e.ctrlKey||e.shiftKey)return;var t=e.target;var a=t&&t.closest?t.closest('a[href]'):null;if(!a)return;var u;try{u=new URL(a.href,location.href);}catch(x){return;}if(u.protocol!=='http:'&&u.protocol!=='https:')return;if(u.origin===location.origin)return;e.preventDefault();var h=u.href;if(/Android/i.test(navigator.userAgent)&&inApp()){location.href='intent://'+u.host+u.pathname+u.search+'#Intent;scheme='+u.protocol.slice(0,-1)+';action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(h)+';end';}else{window.open(h,'_blank','noopener,noreferrer');}},true);})();";
+fs.appendFileSync(path.join(root, "artifacts/athar-students/src/main.tsx"), "\n" + LINKS_JS + "\n");
+
 console.log("phone-patch: applied");

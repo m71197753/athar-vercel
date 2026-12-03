@@ -313,4 +313,57 @@ fs.writeFileSync(path.join(root, "lib/integrations-openai-ai-server/src/client.t
   }
   fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* Evidence images need the session token, so they load through a blob URL; show a calm placeholder meanwhile */\n.authed-image-pending { display: block; width: 100%; height: 100%; background: linear-gradient(135deg, #eef3f7, #e2eaf1); border-radius: inherit; }\n.dark .authed-image-pending { background: linear-gradient(135deg, #1b2735, #22303f); }\n.achievement-preview-authed { max-width: 100%; max-height: 70vh; border-radius: 12px; }\n");
 }
+// 36. Achievement evidence downloads work again (confirm no longer deletes the uploaded blob) and admins are notified only once a file is ready.
+edit("artifacts/api-server/src/routes/student.ts",
+  "    await deleteAcademyAsset(attachment.objectPath);\n    await notifyAdminsOfSubmission(",
+  "    if (confirmedPath !== attachment.objectPath) {\n      await deleteAcademyAsset(attachment.objectPath);\n    }\n    await notifyAdminsOfSubmission(");
+// 37. Admin evidence review: per-item approve/reject, review state from the audit log, images preview with the admin token, evidence notifications open the review tab.
+{
+  const p = path.join(root, "lib/api-zod/src/generated/api.ts");
+  let s = fs.readFileSync(p, "utf8");
+  const from = "zod.enum(['academy_course_submission'])", to = "zod.enum(['academy_course_submission', 'achievement_evidence'])";
+  const parts = s.split(from);
+  if (parts.length !== 3) throw new Error("phone-patch: anchor count changed in " + "lib/api-zod/src/generated/api.ts");
+  fs.writeFileSync(p, parts.join(to));
+}
+edit("lib/api-zod/src/generated/api.ts",
+  "  \"size\": zod.number().int().min(1).nullable(),\n  \"status\": zod.string(),\n  \"downloadUrl\": zod.string().nullable(),",
+  "  \"size\": zod.number().int().min(1).nullable(),\n  \"status\": zod.string(),\n  \"reviewStatus\": zod.enum(['pending', 'approved', 'rejected']),\n  \"downloadUrl\": zod.string().nullable(),");
+edit("artifacts/api-server/src/routes/admin.ts",
+  "router.get(\"/admin/achievement-evidence\", async (req, res): Promise<void> => {",
+  "router.post(\"/admin/achievement-evidence/:attachmentId/review\", async (req, res): Promise<void> => {\n  const attachmentId = String(req.params.attachmentId ?? \"\");\n  const decision = String((req.body as { decision?: unknown } | undefined)?.decision ?? \"\");\n  if (!/^[0-9a-fA-F-]{36}$/.test(attachmentId) || ![\"approve\", \"reject\", \"reset\"].includes(decision)) {\n    res.status(400).json({ error: \"قرار مراجعة غير صالح.\" });\n    return;\n  }\n  const [attachment] = await db\n    .select({ id: achievementAttachmentsTable.id })\n    .from(achievementAttachmentsTable)\n    .where(eq(achievementAttachmentsTable.id, attachmentId))\n    .limit(1);\n  if (!attachment) {\n    res.status(404).json({ error: \"الدليل غير موجود.\" });\n    return;\n  }\n  const action = decision === \"approve\"\n    ? \"achievement_evidence.approve\"\n    : decision === \"reject\"\n      ? \"achievement_evidence.reject\"\n      : \"achievement_evidence.reset\";\n  await db.insert(adminAuditTable).values({\n    actorId: res.locals.userId as string,\n    action,\n    target: attachmentId,\n  });\n  res.setHeader(\"Cache-Control\", \"private, no-store\");\n  res.json({\n    attachmentId,\n    reviewStatus: decision === \"approve\" ? \"approved\" : decision === \"reject\" ? \"rejected\" : \"pending\",\n  });\n});\n\nrouter.get(\"/admin/achievement-evidence\", async (req, res): Promise<void> => {");
+edit("artifacts/api-server/src/routes/admin.ts",
+  "  if (rows.length) {\n    try {\n      await db.insert(adminAuditTable).values(rows.map(row =>",
+  "  const reviewDecisions = new Map<string, string>();\n  if (rows.length) {\n    const decisionRows = await db\n      .select({ target: adminAuditTable.target, action: adminAuditTable.action })\n      .from(adminAuditTable)\n      .where(and(\n        inArray(adminAuditTable.target, rows.map(row => row.id)),\n        inArray(adminAuditTable.action, [\"achievement_evidence.approve\", \"achievement_evidence.reject\", \"achievement_evidence.reset\"]),\n      ))\n      .orderBy(desc(adminAuditTable.createdAt), desc(adminAuditTable.id));\n    for (const decision of decisionRows) {\n      if (reviewDecisions.has(decision.target)) continue;\n      reviewDecisions.set(\n        decision.target,\n        decision.action === \"achievement_evidence.approve\"\n          ? \"approved\"\n          : decision.action === \"achievement_evidence.reject\"\n            ? \"rejected\"\n            : \"pending\",\n      );\n    }\n  }\n  if (rows.length) {\n    try {\n      await db.insert(adminAuditTable).values(rows.map(row =>");
+edit("artifacts/api-server/src/routes/admin.ts",
+  "      status: row.status,\n      downloadUrl: row.kind === \"file\" && row.status === \"ready\"",
+  "      status: row.status,\n      reviewStatus: reviewDecisions.get(row.id) ?? \"pending\",\n      downloadUrl: row.kind === \"file\" && row.status === \"ready\"");
+edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
+  "function EvidenceCard({ item, onPreview }",
+  "function useAuthedPreviewUrl(url: string | null) {\n  const [src, setSrc] = useState<string | null>(null);\n  useEffect(() => {\n    let cancelled = false;\n    let objectUrl: string | null = null;\n    setSrc(null);\n    if (!url) return () => {};\n    (async () => {\n      try {\n        const token = await (window as any).Clerk?.session?.getToken?.();\n        const response = await fetch(url, token ? { headers: { authorization: `Bearer ${token}` } } : undefined);\n        if (!response.ok) return;\n        objectUrl = URL.createObjectURL(await response.blob());\n        if (!cancelled) setSrc(objectUrl);\n      } catch {\n        // keep the placeholder instead of a broken preview\n      }\n    })();\n    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };\n  }, [url]);\n  return src;\n}\n\nfunction AuthedPreviewImage({ url, alt }: { url: string; alt: string }) {\n  const src = useAuthedPreviewUrl(url);\n  if (!src) return <p className=\"adm-evidence-preview-wait\">جارٍ تحميل المعاينة…</p>;\n  return <img src={src} alt={alt}/>;\n}\n\nconst reviewLabel = (status: string) =>\n  status === 'approved' ? 'معتمد' : status === 'rejected' ? 'مرفوض' : 'بانتظار المراجعة';\n\nfunction EvidenceCard({ item, onPreview }");
+edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
+  "function EvidenceCard({ item, onPreview }: { item: AdminAchievementEvidenceItem; onPreview: (item: AdminAchievementEvidenceItem) => void }) {",
+  "function EvidenceCard({ item, onPreview, onReview, busy }: { item: AdminAchievementEvidenceItem; onPreview: (item: AdminAchievementEvidenceItem) => void; onReview: (item: AdminAchievementEvidenceItem, decision: 'approve' | 'reject') => void; busy: boolean }) {\n  const reviewStatus = String((item as any).reviewStatus || 'pending');");
+edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
+  "      {!item.content && !link && !file && <p className=\"adm-evidence-no-content\">",
+  "      {!pending && <div className=\"adm-evidence-review-row\">\n        <span className={`adm-evidence-decision ${reviewStatus}`}>{reviewLabel(reviewStatus)}</span>\n        <div className=\"adm-evidence-review-actions\">\n          <button type=\"button\" className=\"button button-primary button-compact\" disabled={busy || reviewStatus === 'approved'} onClick={() => onReview(item, 'approve')} data-testid={`button-approve-evidence-${item.id}`}>اعتماد</button>\n          <button type=\"button\" className=\"button button-outline button-compact\" disabled={busy || reviewStatus === 'rejected'} onClick={() => onReview(item, 'reject')} data-testid={`button-reject-evidence-${item.id}`}>رفض</button>\n        </div>\n      </div>}\n      {!item.content && !link && !file && <p className=\"adm-evidence-no-content\">");
+edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
+  "        {isImage(item) ? <img src={src} alt={`معاينة الدليل: ${item.originalName || item.title}`} />",
+  "        {isImage(item) ? <AuthedPreviewImage url={src} alt={`معاينة الدليل: ${item.originalName || item.title}`} />");
+edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
+  "<p>اطّلع على ما يرفقه الطلاب لتوثيق إنجازاتهم. هذه مساحة مراجعة للقراءة فقط.</p>",
+  "<p>اطّلع على ما يرفقه الطلاب لتوثيق إنجازاتهم، واعتمد كل دليل أو ارفضه.</p>");
+edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
+  "  const [preview, setPreview] = useState<AdminAchievementEvidenceItem | null>(null);",
+  "  const [preview, setPreview] = useState<AdminAchievementEvidenceItem | null>(null);\n  const [busyId, setBusyId] = useState<string | null>(null);\n  const [reviewError, setReviewError] = useState('');");
+edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
+  "  const submit = (event: FormEvent<HTMLFormElement>) => {",
+  "  const review = async (item: AdminAchievementEvidenceItem, decision: 'approve' | 'reject') => {\n    setBusyId(item.id);\n    setReviewError('');\n    try {\n      const token = await (window as any).Clerk?.session?.getToken?.();\n      const response = await fetch(`/api/admin/achievement-evidence/${item.id}/review`, {\n        method: 'POST',\n        headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },\n        body: JSON.stringify({ decision }),\n      });\n      if (!response.ok) {\n        setReviewError('تعذّر حفظ قرار المراجعة. حاول مرة أخرى.');\n        return;\n      }\n      await query.refetch();\n    } catch {\n      setReviewError('تعذّر حفظ قرار المراجعة. حاول مرة أخرى.');\n    } finally {\n      setBusyId(null);\n    }\n  };\n  const submit = (event: FormEvent<HTMLFormElement>) => {");
+edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
+  "<div className=\"adm-evidence-list\">{query.data.items.map(item => <EvidenceCard key={item.id} item={item} onPreview={setPreview}/>)}</div>",
+  "<div className=\"adm-evidence-list\">{query.data.items.map(item => <EvidenceCard key={item.id} item={item} onPreview={setPreview} onReview={review} busy={busyId === item.id}/>)}</div>");
+edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
+  "    {query.isLoading ? <div className=\"adm-evidence-skeleton\"",
+  "    {reviewError && <p className=\"adm-form-error\" role=\"alert\">{reviewError}</p>}\n    {query.isLoading ? <div className=\"adm-evidence-skeleton\"");
+fs.appendFileSync(path.join(root, "artifacts/athar-students/src/admin/admin.css"), "\n/* Evidence review decisions */\n.adm-evidence-review-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(15, 23, 42, 0.08); flex-wrap: wrap; }\n.adm-evidence-decision { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #eef2f7; color: #475569; }\n.adm-evidence-decision.approved { background: #dcfce7; color: #15803d; }\n.adm-evidence-decision.rejected { background: #fee2e2; color: #b91c1c; }\n.adm-evidence-review-actions { display: flex; gap: 8px; }\n.adm-evidence-preview-wait { color: #64748b; font-size: 13px; }\n");
 console.log("phone-patch: applied");

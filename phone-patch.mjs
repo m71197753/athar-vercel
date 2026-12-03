@@ -279,4 +279,8 @@ fs.appendFileSync(path.join(root, "artifacts/athar-students/src/typography.css")
 // 29. PDF text reading on Vercel via unpdf (installed by build.sh) instead of the stubbed pdf-parse.
 edit("artifacts/api-server/src/lib/academy-content.ts", "import { PDFParse } from \"pdf-parse\";", "import { extractText, getDocumentProxy } from \"unpdf\";");
 edit("artifacts/api-server/src/lib/academy-content.ts", "    const parser = new PDFParse({ data: bytes });\n    try {\n      const result = await parser.getText();\n      text = result.text;\n    } finally {\n      await parser.destroy();\n    }", "    const pdf = await getDocumentProxy(new Uint8Array(bytes));\n    const result = await extractText(pdf, { mergePages: true });\n    text = Array.isArray(result.text) ? result.text.join(\"\\n\") : result.text;");
+// 30. Longer AI budget: 60s function limit, 22s per-attempt Gemini timeout, and the server's Arabic error text shown to the student.
+edit("build.sh", 'shouldAddHelpers":false,"maxDuration":30}', 'shouldAddHelpers":false,"maxDuration":60}');
+edit("lib/integrations-openai-ai-server/src/client.ts", "timeout: 12000", "timeout: 22000");
+edit("artifacts/athar-students/src/academy/AcademyFileStudyTools.tsx", '  if (status === 401 || status === 403) return "لا يمكن إتمام العملية بهذا الحساب.";', '  const payload: any = (error as any)?.data ?? (error as any)?.body ?? (error as any)?.response;\n  const serverMessage = payload && typeof payload === "object" && typeof payload.error === "string" ? payload.error : "";\n  if (serverMessage) return serverMessage;\n  if (status === 401 || status === 403) return "لا يمكن إتمام العملية بهذا الحساب.";');
 console.log("phone-patch: applied");

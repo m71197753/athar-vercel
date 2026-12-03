@@ -79,7 +79,7 @@ function PhoneCard({ always = false }: { always?: boolean }) {
 function LoadingPanel(`);
 edit(app, "<ClerkCacheReset/><Suspense", "<ClerkCacheReset/><WaFab/><Suspense");
 edit(app, "function LoadingPanel(", `function WaFab() {
-  return <a href="https://wa.me/201016122699" target="_blank" rel="noopener noreferrer" aria-label="كلمني على واتساب" data-testid="wa-fab" dir="rtl" style={{ position: 'fixed', left: 14, bottom: 84, zIndex: 60, display: 'flex', alignItems: 'center', gap: 8, background: '#16a34a', color: '#fff', padding: '11px 16px', borderRadius: 999, fontWeight: 700, fontSize: 15, textDecoration: 'none', boxShadow: '0 6px 18px rgba(0,0,0,.25)' }}>
+  return <a href="https://wa.me/201016122699" target="_blank" rel="noopener noreferrer" aria-label="كلمني على واتساب" data-testid="wa-fab" dir="rtl" style={{ position: 'fixed', right: 14, bottom: 84, zIndex: 60, display: 'flex', alignItems: 'center', gap: 8, background: '#16a34a', color: '#fff', padding: '11px 16px', borderRadius: 999, fontWeight: 700, fontSize: 15, textDecoration: 'none', boxShadow: '0 6px 18px rgba(0,0,0,.25)' }}>
     <span aria-hidden="true">💬</span> كلمني على واتساب</a>;
 }
 

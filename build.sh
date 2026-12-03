@@ -1,6 +1,6 @@
 set -e
 HERE0=$(pwd)
-npm install --prefix "$HERE0" --no-save --no-package-lock @vercel/blob@2.9.0
+npm install --prefix "$HERE0" --no-save --no-package-lock @vercel/blob@2.9.0 unpdf
 export NODE_PATH="$HERE0/node_modules"
 rm -rf _athar
 git clone --depth 1 https://github.com/m71197753/athar.git _athar

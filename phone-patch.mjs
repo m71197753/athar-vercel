@@ -680,4 +680,26 @@ edit("artifacts/athar-students/src/App.tsx",
 edit("artifacts/athar-students/src/App.tsx",
   "<label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, fontSize: 13 }}><input type=\"checkbox\" checked={agree} onChange={e => setAgree(e.target.checked)}/> أوافق إن إدارة أثر تتواصل معايا على واتساب على الرقم ده.</label>",
   "<label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, fontSize: 13 }}><input type=\"checkbox\" checked={agree} onChange={e => setAgree(e.target.checked)} data-testid=\"checkbox-phone-consent\"/> أوافق إن إدارة أثر تتواصل معايا على واتساب على الرقم ده.</label>");
+// 56. The four gallery designs applied to the one CV.
+edit("artifacts/athar-students/src/resume/ResumeStudio.tsx",
+  "type ResumeTemplate = \"ats\" | \"professional\";",
+  "type ResumeTemplate = \"ats\" | \"professional\" | \"classic\" | \"modern\" | \"sidebar\";\nconst resumeTemplateLabels: Record<ResumeTemplate, string> = {\n  ats: \"ATS مبسّط\", professional: \"مهني\", classic: \"كلاسيكي\", modern: \"حديث\", sidebar: \"جانبي\",\n};\nconst asResumeTemplate = (value: string): ResumeTemplate =>\n  ([\"ats\", \"professional\", \"classic\", \"modern\", \"sidebar\"] as ResumeTemplate[]).includes(value as ResumeTemplate)\n    ? (value as ResumeTemplate)\n    : \"ats\";");
+edit("artifacts/athar-students/src/resume/ResumeStudio.tsx",
+  "      setTemplate(selected.template === \"professional\" ? \"professional\" : \"ats\");",
+  "      setTemplate(asResumeTemplate(selected.template));");
+edit("artifacts/athar-students/src/resume/ResumeStudio.tsx",
+  "          setTemplate(draft.template === \"professional\" ? \"professional\" : \"ats\");",
+  "          setTemplate(asResumeTemplate(draft.template));");
+edit("artifacts/athar-students/src/resume/ResumeStudio.tsx",
+  "<small>آخر تعديل {formatDate(draft.updatedAt)} · {draft.template === \"ats\" ? \"ATS مبسّط\" : \"مهني\"}</small>",
+  "<small>آخر تعديل {formatDate(draft.updatedAt)} · {resumeTemplateLabels[asResumeTemplate(draft.template)]}</small>");
+edit("artifacts/athar-students/src/resume/ResumeStudio.tsx",
+  "                    {template === \"professional\" && <div className=\"rs-paper-accent\" aria-hidden=\"true\" />}",
+  "                    {template !== \"ats\" && <div className=\"rs-paper-accent\" aria-hidden=\"true\" />}");
+edit("artifacts/athar-students/src/resume/ResumeStudio.tsx",
+  "                      <button type=\"button\" className={`rs-template-option ${template === \"professional\" ? \"is-selected\" : \"\"}`} onClick={() => setTemplate(\"professional\")} aria-pressed={template === \"professional\"} data-testid=\"button-template-professional\"><span>مهني</span><small>تنسيق هادئ · إبراز بصري</small></button>",
+  "                      <button type=\"button\" className={`rs-template-option ${template === \"professional\" ? \"is-selected\" : \"\"}`} onClick={() => setTemplate(\"professional\")} aria-pressed={template === \"professional\"} data-testid=\"button-template-professional\"><span>مهني</span><small>تنسيق هادئ · إبراز بصري</small></button>\n                      <button type=\"button\" className={`rs-template-option ${template === \"classic\" ? \"is-selected\" : \"\"}`} onClick={() => setTemplate(\"classic\")} aria-pressed={template === \"classic\"} data-testid=\"button-template-classic\"><span>كلاسيكي</span><small>ترتيب هادئ وواضح</small></button>\n                      <button type=\"button\" className={`rs-template-option ${template === \"modern\" ? \"is-selected\" : \"\"}`} onClick={() => setTemplate(\"modern\")} aria-pressed={template === \"modern\"} data-testid=\"button-template-modern\"><span>حديث</span><small>تفاصيل بلمسة نيلية</small></button>\n                      <button type=\"button\" className={`rs-template-option ${template === \"sidebar\" ? \"is-selected\" : \"\"}`} onClick={() => setTemplate(\"sidebar\")} aria-pressed={template === \"sidebar\"} data-testid=\"button-template-sidebar\"><span>جانبي</span><small>معلوماتك في عمود مستقل</small></button>");
+edit("artifacts/athar-students/src/resume/resume-studio.css",
+  ".rs-shelf-paths { margin: 6px 0 0;",
+  "/* The four gallery designs, applied to the one CV */\n.rs-resume-paper.rs-template-classic .rs-section-heading h3 { letter-spacing: 0; }\n.rs-resume-paper.rs-template-classic .rs-section-heading span { color: #6b7280; }\n.rs-resume-paper.rs-template-modern .rs-resume-section { border-inline-start: 3px solid var(--rs-accent, #312e81); padding-inline-start: 12px; }\n.rs-resume-paper.rs-template-modern .rs-section-heading h3 { color: var(--rs-accent, #312e81); }\n.rs-resume-paper.rs-template-sidebar { display: grid; grid-template-columns: 34% 1fr; column-gap: 18px; align-content: start; }\n.rs-resume-paper.rs-template-sidebar .rs-identity { grid-column: 1; grid-row: 1 / span 40; border-inline-end: 1px solid #e2e8f0; padding-inline-end: 12px; }\n.rs-resume-paper.rs-template-sidebar .rs-resume-section { grid-column: 2; }\n.rs-resume-paper.rs-template-sidebar .rs-monogram { display: none; }\n.rs-shelf-paths { margin: 6px 0 0;");
 console.log("phone-patch: applied");

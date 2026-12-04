@@ -797,3 +797,51 @@ edit("artifacts/athar-students/src/App.tsx",
   "    (async () => {\n      try {\n        const token = await (window as any).Clerk?.session?.getToken?.();\n        const response = await fetch(url, token ? { headers: { authorization: `Bearer ${token}` } } : undefined);\n        if (!response.ok) return;",
   "    (async () => {\n      try {\n        let token: string | null = null;\n        for (let attempt = 0; attempt < 15 && !token; attempt += 1) {\n          try { token = (await (window as any).Clerk?.session?.getToken?.()) ?? null; } catch { token = null; }\n          if (!token) await new Promise(resolve => setTimeout(resolve, 400));\n        }\n        if (!token) return;\n        const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });\n        if (!response.ok) return;");
 console.log("phone-patch: applied");
+
+{
+  const p = path.join(root, "artifacts/athar-students/src/App.tsx");
+  let s = fs.readFileSync(p, "utf8");
+  const start = s.indexOf("function useAuthedBlobUrl(url: string | null) {");
+  const end = s.indexOf("function AuthedImage(");
+  if (start < 0 || end <= start) throw new Error("phone-patch: authed blob hook markers missing");
+  const next = `function useAuthedBlobUrl(url: string | null) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    setSrc(null);
+    if (!url) return () => {};
+    (async () => {
+      for (let attempt = 0; attempt < 8 && !cancelled; attempt += 1) {
+        let token: string | null = null;
+        for (let wait = 0; wait < 40 && !cancelled; wait += 1) {
+          try {
+            const clerk = (window as any).Clerk;
+            token = clerk && clerk.session && clerk.session.getToken ? await clerk.session.getToken() : null;
+          } catch (error) {
+            token = null;
+          }
+          if (token) break;
+          await new Promise(resolve => setTimeout(resolve, 250));
+        }
+        if (cancelled) break;
+        try {
+          const response = await fetch(url, token ? { headers: { authorization: "Bearer " + token } } : undefined);
+          if (response.ok) {
+            objectUrl = URL.createObjectURL(await response.blob());
+            if (!cancelled) setSrc(objectUrl);
+            break;
+          }
+        } catch (error) {
+          // retry below
+        }
+        await new Promise(resolve => setTimeout(resolve, 600));
+      }
+    })();
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [url]);
+  return src;
+}`;
+  s = s.slice(0, start) + next + "\n\n" + s.slice(end);
+  fs.writeFileSync(p, s);
+}

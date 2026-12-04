@@ -845,3 +845,5 @@ console.log("phone-patch: applied");
   s = s.slice(0, start) + next + "\n\n" + s.slice(end);
   fs.writeFileSync(p, s);
 }
+
+fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* The hero holds its box before the image arrives, so a card never shows a hole and never jumps */\n.achievement-hero { min-height: 220px; }\n.achievement-hero .authed-image-pending { min-height: 220px; height: 220px; }\n.achievement-hero .achievement-hero-media { min-height: 220px; }\n");

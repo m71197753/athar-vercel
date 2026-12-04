@@ -1120,3 +1120,8 @@ fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n
   fs.writeFileSync(appPath, a);
   fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n.achievement-thumb-lead[data-fit=\"1\"] { flex: 0 0 auto; height: auto; width: min(100%, calc(70vh * var(--r))); aspect-ratio: var(--r); margin-inline: auto; padding: 0; }\n.achievement-thumb[data-fit=\"1\"]:not(.achievement-thumb-lead) { height: 96px; width: auto; aspect-ratio: var(--r); }\n.achievement-gallery-rest { align-items: flex-start; }\n.achievement-thumb[data-fit=\"1\"] img, .achievement-thumb[data-fit=\"1\"] .achievement-thumb-img { width: 100%; height: 100%; }\n");
 }
+
+// 75. The first evidence image takes the full card width; its height follows the image's own ratio.
+{
+  fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n.achievement-thumb-lead[data-fit=\"1\"] { width: 100%; }\n");
+}

@@ -847,3 +847,174 @@ console.log("phone-patch: applied");
 }
 
 fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* The hero holds its box before the image arrives, so a card never shows a hole and never jumps */\n.achievement-hero { min-height: 220px; }\n.achievement-hero .authed-image-pending { min-height: 220px; height: 220px; }\n.achievement-hero .achievement-hero-media { min-height: 220px; }\n");
+
+{
+  const studentPath = path.join(root, "artifacts/api-server/src/routes/student.ts");
+  let s = fs.readFileSync(studentPath, "utf8");
+  const impAnchor = 'import { Router, type IRouter, type Response } from "express";';
+  if (s.indexOf(impAnchor) < 0) throw new Error("phone-patch: student.ts express import missing");
+  s = s.replace(impAnchor, impAnchor + '\nimport { createHmac, timingSafeEqual } from "node:crypto";');
+  const helperAnchor = "function toAchievementAttachment(";
+  if (s.indexOf(helperAnchor) < 0) throw new Error("phone-patch: toAchievementAttachment missing");
+  s = s.replace(helperAnchor, [
+    "const EVIDENCE_URL_TTL_SECONDS = 6 * 60 * 60;",
+    "",
+    "function evidenceSignature(achievementId: string, attachmentId: string, exp: number): string | null {",
+    "  const secret = process.env.SESSION_SECRET;",
+    "  if (!secret) return null;",
+    '  return createHmac("sha256", secret).update(`${achievementId}:${attachmentId}:${exp}`).digest("hex");',
+    "}",
+    "",
+    "function evidenceDownloadUrl(achievementId: string, attachmentId: string): string {",
+    "  const base = `/api/achievements/${achievementId}/attachments/${attachmentId}/download`;",
+    "  const exp = Math.floor(Date.now() / 1000) + EVIDENCE_URL_TTL_SECONDS;",
+    "  const sig = evidenceSignature(achievementId, attachmentId, exp);",
+    "  return sig ? `${base}?exp=${exp}&sig=${sig}` : base;",
+    "}",
+    "",
+    "function verifyEvidenceSignature(achievementId: string, attachmentId: string, query: { exp?: unknown; sig?: unknown }): boolean {",
+    '  if (typeof query.exp !== "string" || typeof query.sig !== "string") return false;',
+    "  const exp = Number(query.exp);",
+    "  if (!Number.isFinite(exp) || exp * 1000 < Date.now()) return false;",
+    "  const expected = evidenceSignature(achievementId, attachmentId, exp);",
+    "  if (!expected) return false;",
+    "  const given = Buffer.from(query.sig);",
+    "  const want = Buffer.from(expected);",
+    "  if (given.length !== want.length) return false;",
+    "  return timingSafeEqual(given, want);",
+    "}",
+    "",
+    helperAnchor,
+  ].join("\n"));
+  const urlAnchor = '    downloadUrl: row.kind === "file" && row.status === "ready"\n      ? `/api/achievements/${row.achievementId}/attachments/${row.id}/download`\n      : null,';
+  if (s.indexOf(urlAnchor) < 0) throw new Error("phone-patch: downloadUrl line changed");
+  s = s.replace(urlAnchor, '    downloadUrl: row.kind === "file" && row.status === "ready"\n      ? evidenceDownloadUrl(row.achievementId, row.id)\n      : null,');
+  const routeAnchor = "  requireAuth,\n  async (req, res): Promise<void> => {\n    const params = DownloadAchievementAttachmentParams.safeParse(req.params);";
+  if (s.indexOf(routeAnchor) < 0) throw new Error("phone-patch: download route anchor missing");
+  s = s.replace(routeAnchor, "  (req, res, next) => {\n    const query = req.query as { exp?: unknown; sig?: unknown };\n    if (typeof query.exp === \"string\" && typeof query.sig === \"string\") {\n      next();\n      return;\n    }\n    requireAuth(req, res, next);\n  },\n  async (req, res): Promise<void> => {\n    const params = DownloadAchievementAttachmentParams.safeParse(req.params);");
+  const guardAnchor = '    const userId = res.locals.userId as string;\n    if (!(await canReadAchievementEvidence(params.data.id, userId, String(res.locals.role ?? "")))) {';
+  if (s.indexOf(guardAnchor) < 0) throw new Error("phone-patch: evidence guard anchor missing");
+  s = s.replace(guardAnchor, '    const userId = res.locals.userId as string;\n    const signedRequest = verifyEvidenceSignature(params.data.id, params.data.attachmentId, req.query as { exp?: unknown; sig?: unknown });\n    if (!signedRequest && !(await canReadAchievementEvidence(params.data.id, userId, String(res.locals.role ?? "")))) {');
+  fs.writeFileSync(studentPath, s);
+}
+// 68b. Client: signed URLs paint immediately, and links get a copy button.
+{
+  const appPath = path.join(root, "artifacts/athar-students/src/App.tsx");
+  let a = fs.readFileSync(appPath, "utf8");
+  const authedAnchor = "function AuthedImage({ url, alt, className, onUnavailable }: { url: string | null; alt: string; className?: string; onUnavailable?: () => void }) {";
+  if (a.indexOf(authedAnchor) < 0) throw new Error("phone-patch: AuthedImage definition missing");
+  a = a.replace(authedAnchor, authedAnchor.replace("function AuthedImage(", "function AuthedBlobImage("));
+  const copyHelpers = [
+    "async function copyTextToClipboard(text: string): Promise<boolean> {",
+    "  try {",
+    "    if (navigator.clipboard && window.isSecureContext) {",
+    "      await navigator.clipboard.writeText(text);",
+    "      return true;",
+    "    }",
+    "  } catch (error) {",
+    "    // fall through and select the text so it can still be copied by hand",
+    "  }",
+    "  try {",
+    '    const area = document.createElement("textarea");',
+    "    area.value = text;",
+    '    area.setAttribute("readonly", "");',
+    '    area.style.position = "fixed";',
+    '    area.style.top = "0";',
+    '    area.style.opacity = "0";',
+    "    document.body.appendChild(area);",
+    "    area.focus();",
+    "    area.select();",
+    '    const ok = document.execCommand("copy");',
+    "    area.remove();",
+    "    return ok;",
+    "  } catch (error) {",
+    "    return false;",
+    "  }",
+    "}",
+    "",
+    "function LinkCopyButton({ text }: { text: string }) {",
+    '  const [state, setState] = useState<"idle" | "done" | "failed">("idle");',
+    "  return <button type=\"button\" className={`link-copy-button${state === \"done\" ? \" is-done\" : \"\"}`} aria-label=\"نسخ الرابط\" onClick={async event => {",
+    "    event.stopPropagation();",
+    "    const ok = await copyTextToClipboard(text);",
+    '    setState(ok ? "done" : "failed");',
+    '    window.setTimeout(() => setState("idle"), 1800);',
+    '  }}>{state === "done" ? "تم النسخ" : state === "failed" ? "تعذّر النسخ" : "نسخ"}</button>;',
+    "}",
+    "",
+    "function AuthedImage({ url, alt, className, onUnavailable }: { url: string | null; alt: string; className?: string; onUnavailable?: () => void }) {",
+    '  if (url && url.indexOf("sig=") >= 0) return <img className={className} src={url} alt={alt}/>;',
+    "  return <AuthedBlobImage url={url} alt={alt} className={className} onUnavailable={onUnavailable}/>;",
+    "}",
+    "",
+  ].join("\n");
+  a = a.replace("function AuthedBlobImage(", copyHelpers + "function AuthedBlobImage(");
+  const chipAnchor = "{!!links.length && <div className=\"achievement-links\">{links.map(link => <a className=\"achievement-link-chip\" key={link.id} href={link.href} target=\"_blank\" rel=\"noopener noreferrer\"><ExternalLink size={12}/><span>{link.title}</span><small>{hostOf(link.href)}</small></a>)}</div>}";
+  if (a.indexOf(chipAnchor) < 0) throw new Error("phone-patch: link chip markup missing");
+  a = a.replace(chipAnchor, "{!!links.length && <div className=\"achievement-links\">{links.map(link => <div className=\"achievement-link-row\" key={link.id}><a className=\"achievement-link-chip\" href={link.href} target=\"_blank\" rel=\"noopener noreferrer\"><ExternalLink size={12}/><span>{link.title}</span><small>{hostOf(link.href)}</small></a><LinkCopyButton text={link.href}/></div>)}</div>}");
+  const panelAnchor = "{attachment.kind === 'link' && attachment.url && <a href={attachment.url} target=\"_blank\" rel=\"noopener noreferrer\"><ExternalLink size={14}/>{attachment.url}</a>}";
+  if (a.indexOf(panelAnchor) < 0) throw new Error("phone-patch: panel link row missing");
+  a = a.replace(panelAnchor, "{attachment.kind === 'link' && attachment.url && <div className=\"saved-evidence-link-row\"><a href={attachment.url} target=\"_blank\" rel=\"noopener noreferrer\"><ExternalLink size={14}/>{attachment.url}</a><LinkCopyButton text={attachment.url}/></div>}");
+  fs.writeFileSync(appPath, a);
+  fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* Copy affordance next to every link */\n.achievement-link-row, .saved-evidence-link-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }\n.link-copy-button { border: 1px solid #d7dee8; background: #fff; color: #3b4a5f; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 700; padding: 4px 12px; cursor: pointer; }\n.link-copy-button.is-done { border-color: #16a34a; color: #15803d; background: #f0fdf4; }\n.dark .link-copy-button { background: #16202c; border-color: #2b3a4c; color: #cbd5e1; }\n.dark .link-copy-button.is-done { background: #052e16; border-color: #16a34a; color: #86efac; }\n");
+}
+// 68c. Admin accounts list: tapping the email offers copy or a mailto message.
+{
+  const adminPath = path.join(root, "artifacts/athar-students/src/admin/AdminPage.tsx");
+  let p = fs.readFileSync(adminPath, "utf8");
+  const bootAnchor = "type BootcampRow = {";
+  if (p.indexOf(bootAnchor) < 0) throw new Error("phone-patch: BootcampRow anchor missing");
+  const menu = [
+    "async function copyEmailText(text: string): Promise<boolean> {",
+    "  try {",
+    "    if (navigator.clipboard && window.isSecureContext) {",
+    "      await navigator.clipboard.writeText(text);",
+    "      return true;",
+    "    }",
+    "  } catch (error) {",
+    "    // fall through to selecting the text",
+    "  }",
+    "  try {",
+    '    const area = document.createElement("textarea");',
+    "    area.value = text;",
+    '    area.setAttribute("readonly", "");',
+    '    area.style.position = "fixed";',
+    '    area.style.opacity = "0";',
+    "    document.body.appendChild(area);",
+    "    area.focus();",
+    "    area.select();",
+    '    const ok = document.execCommand("copy");',
+    "    area.remove();",
+    "    return ok;",
+    "  } catch (error) {",
+    "    return false;",
+    "  }",
+    "}",
+    "",
+    "function EmailActionMenu({ email }: { email?: string | null }) {",
+    "  const [open, setOpen] = useState(false);",
+    "  const [note, setNote] = useState('');",
+    "  const address = String(email || '').trim();",
+    "  if (!address) return <span dir=\"ltr\" className=\"adm-email\">—</span>;",
+    "  return <span className=\"adm-email-menu\">",
+    "    <button type=\"button\" dir=\"ltr\" className=\"adm-email adm-email-button\" aria-haspopup=\"menu\" aria-expanded={open} onClick={() => { setOpen(!open); setNote(''); }}>{address}</button>",
+    "    {open && <span className=\"adm-email-pop\" role=\"menu\">",
+    "      <button type=\"button\" role=\"menuitem\" onClick={async () => {",
+    "        const ok = await copyEmailText(address);",
+    "        setNote(ok ? 'تم النسخ' : 'تعذّر النسخ، حدّد الإيميل وانسخه يدوياً');",
+    "        window.setTimeout(() => { setNote(''); setOpen(false); }, 1800);",
+    "      }}>{note || 'نسخ الإيميل'}</button>",
+    "      <a role=\"menuitem\" href={'mailto:' + address}>إرسال رسالة</a>",
+    "    </span>}",
+    "  </span>;",
+    "}",
+    "",
+    bootAnchor,
+  ].join("\n");
+  p = p.replace(bootAnchor, menu);
+  const emailSpan = "<span dir=\"ltr\" className=\"adm-email\">{u.email || '—'}</span>";
+  if (p.indexOf(emailSpan) < 0) throw new Error("phone-patch: admin email span missing");
+  p = p.replace(emailSpan, "<EmailActionMenu email={u.email}/>");
+  fs.writeFileSync(adminPath, p);
+  fs.appendFileSync(path.join(root, "artifacts/athar-students/src/admin/admin.css"), "\n/* Tapping an email offers copy or a message */\n.adm-email-menu { position: relative; display: inline-flex; }\n.adm-email-button { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; }\n.adm-email-pop { position: absolute; top: 100%; inset-inline-start: 0; z-index: 40; margin-top: 6px; display: flex; flex-direction: column; min-width: 170px; background: #fff; border: 1px solid #dbe2ec; border-radius: 12px; box-shadow: 0 10px 24px rgba(15, 23, 42, .12); padding: 6px; }\n.adm-email-pop button, .adm-email-pop a { text-align: start; border: 0; background: transparent; font: inherit; font-size: 13px; color: #1f2937; padding: 8px 10px; border-radius: 8px; cursor: pointer; text-decoration: none; }\n.adm-email-pop button:hover, .adm-email-pop a:hover { background: #f1f5f9; }\n.dark .adm-email-pop { background: #16202c; border-color: #2b3a4c; }\n.dark .adm-email-pop button, .dark .adm-email-pop a { color: #e2e8f0; }\n.dark .adm-email-pop button:hover, .dark .adm-email-pop a:hover { background: #1f2b3a; }\n");
+}

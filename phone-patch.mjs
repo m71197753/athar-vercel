@@ -781,4 +781,15 @@ edit("artifacts/athar-students/src/resume/ResumeStudio.tsx",
 edit("artifacts/athar-students/src/resume/ResumeStudio.tsx",
   "    setInterviewIndex(0);\n    setInterviewAnswers({});\n    setInterviewConfirmed({});\n    setInterviewDraft(\"\");\n    setInterviewError(\"\");\n    setInterviewNote(\"\");",
   "    setInterviewIndex(0);\n    setInterviewAnswers({});\n    setInterviewConfirmed({});\n    setInterviewDraft(\"\");\n    setInterviewError(\"\");\n    setInterviewNote(\"\");\n    try { window.localStorage.removeItem(interviewStoreKey); } catch { /* nothing saved to clear */ }");
+// 64. The card shows the front image, then the text, then the rest of the images; every attachment row has a thumbnail; a stuck confirm can no longer freeze the uploader.
+edit("artifacts/athar-students/src/App.tsx",
+  "    {!!item.skills?.length && <div className=\"skill-list\">",
+  "    {images.length > 1 && <div className=\"achievement-thumbs\" data-testid={`list-achievement-thumbs-${item.id}`}>{images.slice(1).map(a => <button className=\"achievement-thumb\" type=\"button\" key={a.id} onClick={() => onManageAttachments ? onManageAttachments(item) : undefined} aria-label={`معاينة ${a.title}`}><AuthedImage className=\"achievement-thumb-img\" url={a.downloadUrl as string} alt={a.title}/></button>)}</div>}\n    {!!item.skills?.length && <div className=\"skill-list\">");
+edit("artifacts/athar-students/src/App.tsx",
+  "  return <img className={className} src={src} alt={alt} loading=\"lazy\" />;",
+  "  return <img className={className} src={src} alt={alt} />;");
+edit("artifacts/athar-students/src/App.tsx",
+  "        await confirmUpload.mutateAsync({ id: achievement.id, attachmentId: upload.id });",
+  "        await Promise.race([\n          confirmUpload.mutateAsync({ id: achievement.id, attachmentId: upload.id }),\n          new Promise((_resolve, reject) => setTimeout(() => reject(new Error('تأخر تأكيد الرفع. أعد المحاولة من جديد.')), 25000)),\n        ]);");
+fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* Evidence rows: a thumbnail on every row, and the rest of the images under the card text */\n.saved-evidence-image { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; display: block; }\n.authed-image-pending.saved-evidence-image { display: block; width: 84px; height: 84px; background: #eef2f7; border-radius: 10px; }\n.achievement-thumb-img { display: block; width: 100%; height: 100%; object-fit: cover; }\n.achievement-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }\n");
 console.log("phone-patch: applied");

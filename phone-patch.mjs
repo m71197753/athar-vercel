@@ -1158,3 +1158,21 @@ fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n
   a = a.replace(rowAnchor, () => "<small dir=\"ltr\">{item.ownerId}</small>{['accounts', 'admins', 'suspended'].includes(kind) && String(item.subtitle || '').split(' · ')[0].includes('@') && <EmailActionMenu email={String(item.subtitle).split(' · ')[0]}/>}</div>");
   fs.writeFileSync(p, a);
 }
+
+// 77. Accounts page: green «تواصل: email» mailto line under the WhatsApp line (same style), «نسخ» and «إرسال رسالة» buttons next to the role/suspend buttons, email shown once, no wrapping in the side panel.
+{
+  const p = path.join(root, "artifacts/athar-students/src/admin/AdminPage.tsx");
+  let a = fs.readFileSync(p, "utf8");
+  const rep = (from, to) => {
+    if (a.split(from).length !== 2) throw new Error("phone-patch: sec77 anchor missing: " + from.slice(0, 60));
+    a = a.replace(from, () => to);
+  };
+  rep("function EmailActionMenu({ email }: { email?: string | null }) {", "function EmailActionMenu({ email, showAddress = true }: { email?: string | null; showAddress?: boolean }) {");
+  rep("style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>", "style={showAddress ? { display: 'flex', flexWrap: 'nowrap', alignItems: 'center', gap: 8 } : { display: 'contents' }}>");
+  rep("    <span dir=\"ltr\" className=\"adm-email\">{address}</span>\n", "    {showAddress && <span dir=\"ltr\" className=\"adm-email\">{address}</span>}\n");
+  rep("<EmailActionMenu email={String(item.subtitle).split(' · ')[0]}/>", "<EmailActionMenu email={String(item.subtitle).split(' · ')[0]} showAddress={false}/>");
+  rep("              <EmailActionMenu email={u.email}/>\n", "");
+  rep(": <span style={{ fontSize: 12, opacity: 0.55 }}>لم يضف رقم واتساب</span>}", ": <span style={{ fontSize: 12, opacity: 0.55 }}>لم يضف رقم واتساب</span>}\n              {u.email && <a href={'mailto:' + u.email} dir=\"ltr\" style={{ color: '#16a34a', fontWeight: 700, fontSize: 13 }}>تواصل: {u.email}</a>}");
+  rep("              {u.shared && <button type=\"button\" className=\"button button-outline button-compact\" onClick={() => setPending({ kind: 'revoke', user: u })}>", "              <EmailActionMenu email={u.email} showAddress={false}/>\n              {u.shared && <button type=\"button\" className=\"button button-outline button-compact\" onClick={() => setPending({ kind: 'revoke', user: u })}>");
+  fs.writeFileSync(p, a);
+}

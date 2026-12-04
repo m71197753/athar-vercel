@@ -1065,3 +1065,20 @@ fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n
   fs.writeFileSync(appPath, a);
   fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* Evidence images show whole; tapping one opens it full screen */\n.achievement-thumb-lead { height: 300px; }\n.achievement-thumb img, .achievement-thumb-img, .saved-evidence-image { object-fit: contain !important; background: #fff; }\n.dark .achievement-thumb img, .dark .achievement-thumb-img, .dark .saved-evidence-image { background: #0f172a; }\n.evidence-lightbox { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 14, 22, .92); }\n.evidence-lightbox img { max-width: 96vw; max-height: 88vh; object-fit: contain; border-radius: 12px; background: #fff; }\n.evidence-lightbox-close { position: absolute; top: 14px; inset-inline-end: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #0f172a; font-size: 24px; line-height: 1; cursor: pointer; }\n");
 }
+
+// 73. Card order: first image, then text, then the other images at the bottom. Lead box 400px.
+{
+  const appPath = path.join(root, "artifacts/athar-students/src/App.tsx");
+  let a = fs.readFileSync(appPath, "utf8");
+  const mapAnchor = "{images.map((a, index) => <button className={`achievement-thumb${index === 0 ? ' achievement-thumb-lead' : ''}`}";
+  if (a.split(mapAnchor).length !== 2) throw new Error("phone-patch: gallery map anchor");
+  a = a.replace(mapAnchor, "{images.slice(0, 1).map((a, index) => <button className={`achievement-thumb${index === 0 ? ' achievement-thumb-lead' : ''}`}");
+  const skillsAnchor = "{!!item.skills?.length && <div className=\"skill-list\">";
+  if (a.split(skillsAnchor).length !== 2) throw new Error("phone-patch: skills anchor");
+  const rest = "{images.length > 1 && <div className=\"achievement-gallery achievement-gallery-rest\">{images.slice(1).map(a => <button className=\"achievement-thumb\" type=\"button\" key={a.id} onClick={() => setZoom({ url: a.downloadUrl as string, title: a.title })} aria-label={`عرض ${a.title} بالحجم الكامل`}><AuthedImage className=\"achievement-thumb-img\" url={a.downloadUrl as string} alt={a.title}/></button>)}</div>}\n    ";
+  const lineStart = a.indexOf(skillsAnchor);
+  const lineEnd = a.indexOf("\n", lineStart);
+  a = a.slice(0, lineEnd + 1) + "    " + rest.trimEnd() + "\n" + a.slice(lineEnd + 1);
+  fs.writeFileSync(appPath, a);
+  fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n.achievement-thumb-lead { height: 400px; }\n.achievement-gallery-rest { margin-top: 10px; }\n");
+}

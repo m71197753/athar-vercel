@@ -447,4 +447,21 @@ edit("artifacts/api-server/src/app.ts",
 edit("artifacts/api-server/src/app.ts",
   "app.use(\"/api\", router);",
   "app.use(\"/api/ai\", rateLimit(30, 60_000));\napp.use(\"/api\", rateLimit(600, 60_000));\napp.use(\"/api\", router);");
+// 43. Achievement cards lead with one main image (or an inline video), then the text, then the link.
+edit("artifacts/athar-students/src/App.tsx",
+  "  const images = files.filter(a => String(a.mime || '').startsWith('image/')).filter(a => missingEvidence.indexOf(a.id) < 0).slice(0, compact ? 2 : 3);",
+  "  const images = files.filter(a => String(a.mime || '').startsWith('image/')).filter(a => missingEvidence.indexOf(a.id) < 0).slice(0, compact ? 2 : 3);\n  const heroVideo = files.find(a => String(a.mime || '').startsWith('video/') && missingEvidence.indexOf(a.id) < 0) || null;\n  const heroImage = images[0] || null;");
+edit("artifacts/athar-students/src/App.tsx",
+  "  return <article className={`achievement-card achievement-card-v2 ${compact ? 'achievement-compact' : ''}`} data-testid={`card-achievement-${item.id}`}>\n    <div className=\"achievement-head\">",
+  "  return <article className={`achievement-card achievement-card-v2 ${compact ? 'achievement-compact' : ''}`} data-testid={`card-achievement-${item.id}`}>\n    {heroVideo\n      ? <div className=\"achievement-hero\"><AuthedVideo className=\"achievement-hero-media\" url={heroVideo.downloadUrl as string}/></div>\n      : heroImage\n        ? <button className=\"achievement-hero\" type=\"button\" onClick={() => onManageAttachments ? onManageAttachments(item) : undefined} aria-label={`معاينة ${heroImage.title}`}><AuthedImage className=\"achievement-hero-media\" url={heroImage.downloadUrl as string} alt={heroImage.title} onUnavailable={() => setMissingEvidence(prev => prev.indexOf(heroImage.id) >= 0 ? prev : [...prev, heroImage.id])}/></button>\n        : null}\n    <div className=\"achievement-head\">");
+edit("artifacts/athar-students/src/App.tsx",
+  "    {!!images.length && <div className=\"achievement-thumbs\">{images.map(a => <button className=\"achievement-thumb\" type=\"button\" key={a.id} onClick={() => onManageAttachments ? onManageAttachments(item) : undefined} aria-label={`معاينة ${a.title}`}><AuthedImage url={a.downloadUrl as string} alt={a.title} onUnavailable={() => setMissingEvidence(prev => prev.indexOf(a.id) >= 0 ? prev : [...prev, a.id])}/></button>)}</div>}\n",
+  "");
+edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
+  "      {file && !pending && previewUrl && isImage(item) && <button type=\"button\" className=\"adm-evidence-inline\" onClick={() => onPreview(item)} aria-label={`معاينة ${item.originalName || item.title}`} data-testid={`image-evidence-${item.id}`}>\n        <AuthedPreviewImage url={previewUrl} alt={item.originalName || item.title || 'صورة الدليل'}/>\n      </button>}\n      {file && !pending && previewUrl && isVideo(item) && <AuthedVideo className=\"adm-evidence-inline-video\" url={previewUrl}/>}\n",
+  "");
+edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
+  "    <div className=\"adm-evidence-main\">\n",
+  "    <div className=\"adm-evidence-main\">\n      {file && !pending && previewUrl && isImage(item) && <button type=\"button\" className=\"adm-evidence-inline\" onClick={() => onPreview(item)} aria-label={`معاينة ${item.originalName || item.title}`} data-testid={`image-evidence-${item.id}`}>\n        <AuthedPreviewImage url={previewUrl} alt={item.originalName || item.title || 'صورة الدليل'}/>\n      </button>}\n      {file && !pending && previewUrl && isVideo(item) && <AuthedVideo className=\"adm-evidence-inline-video\" url={previewUrl}/>}\n");
+fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* One main evidence image or video on top of the achievement card */\n.achievement-hero { display: block; width: 100%; margin: 0 0 12px; padding: 0; border: 0; background: #eef2f7; border-radius: 14px; overflow: hidden; cursor: zoom-in; }\n.achievement-hero-media { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; }\n.achievement-compact .achievement-hero-media { max-height: 160px; }\n");
 console.log("phone-patch: applied");

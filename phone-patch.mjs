@@ -1018,3 +1018,27 @@ fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n
   fs.writeFileSync(adminPath, p);
   fs.appendFileSync(path.join(root, "artifacts/athar-students/src/admin/admin.css"), "\n/* Tapping an email offers copy or a message */\n.adm-email-menu { position: relative; display: inline-flex; }\n.adm-email-button { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; }\n.adm-email-pop { position: absolute; top: 100%; inset-inline-start: 0; z-index: 40; margin-top: 6px; display: flex; flex-direction: column; min-width: 170px; background: #fff; border: 1px solid #dbe2ec; border-radius: 12px; box-shadow: 0 10px 24px rgba(15, 23, 42, .12); padding: 6px; }\n.adm-email-pop button, .adm-email-pop a { text-align: start; border: 0; background: transparent; font: inherit; font-size: 13px; color: #1f2937; padding: 8px 10px; border-radius: 8px; cursor: pointer; text-decoration: none; }\n.adm-email-pop button:hover, .adm-email-pop a:hover { background: #f1f5f9; }\n.dark .adm-email-pop { background: #16202c; border-color: #2b3a4c; }\n.dark .adm-email-pop button, .dark .adm-email-pop a { color: #e2e8f0; }\n.dark .adm-email-pop button:hover, .dark .adm-email-pop a:hover { background: #1f2b3a; }\n");
 }
+
+{
+  const appPath = path.join(root, "artifacts/athar-students/src/App.tsx");
+  let a = fs.readFileSync(appPath, "utf8");
+  const heroImageLine = "  const heroImage = images[0] || null;\n";
+  if (a.indexOf(heroImageLine) < 0) throw new Error("phone-patch: heroImage line missing");
+  a = a.replace(heroImageLine, "");
+  const heroStart = a.indexOf("    {heroVideo\n      ? <div className=\"achievement-hero\">");
+  const headMark = "    <div className=\"achievement-head\">";
+  const heroEnd = a.indexOf(headMark);
+  if (heroStart < 0 || heroEnd <= heroStart) throw new Error("phone-patch: hero block markers missing");
+  const gallery = [
+    "    {heroVideo && <div className=\"achievement-gallery\"><button className=\"achievement-thumb achievement-thumb-lead\" type=\"button\" onClick={() => onManageAttachments ? onManageAttachments(item) : undefined} aria-label=\"معاينة الفيديو\"><AuthedVideo className=\"achievement-thumb-img\" url={heroVideo.downloadUrl as string}/></button></div>}",
+    "    {!!images.length && <div className=\"achievement-gallery\" data-testid={`list-achievement-gallery-${item.id}`}>{images.map((a, index) => <button className={`achievement-thumb${index === 0 ? ' achievement-thumb-lead' : ''}`} type=\"button\" key={a.id} onClick={() => onManageAttachments ? onManageAttachments(item) : undefined} aria-label={`معاينة ${a.title}`}><AuthedImage className=\"achievement-thumb-img\" url={a.downloadUrl as string} alt={a.title}/></button>)}</div>}",
+    "",
+  ].join("\n");
+  a = a.slice(0, heroStart) + gallery + a.slice(heroEnd);
+  const thumbsStart = a.indexOf("    {images.length > 1 && <div className=\"achievement-thumbs\"");
+  if (thumbsStart < 0) throw new Error("phone-patch: old thumbs row missing");
+  const thumbsEnd = a.indexOf("\n", thumbsStart);
+  a = a.slice(0, thumbsStart) + a.slice(thumbsEnd + 1);
+  fs.writeFileSync(appPath, a);
+  fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* One gallery: the first evidence image full width, the rest in a row, all from the same thumbnail component */\n.achievement-gallery { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }\n.achievement-thumb-lead { flex: 1 0 100%; width: 100%; height: 220px; }\n.achievement-hero { min-height: 0; }\n");
+}

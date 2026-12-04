@@ -1082,3 +1082,41 @@ fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n
   fs.writeFileSync(appPath, a);
   fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n.achievement-thumb-lead { height: 400px; }\n.achievement-gallery-rest { margin-top: 10px; }\n");
 }
+
+// 74. Evidence images fill their box exactly: the box takes the image's own aspect ratio (cached per attachment so nothing shifts), capped to 70% of the screen height, small ones top aligned.
+{
+  const appPath = path.join(root, "artifacts/athar-students/src/App.tsx");
+  let a = fs.readFileSync(appPath, "utf8");
+  const sigAnchor = "function AuthedImage({ url, alt, className, onUnavailable }: { url: string | null; alt: string; className?: string; onUnavailable?: () => void }) {\n  if (url && url.indexOf(\"sig=\") >= 0) return <img className={className} src={url} alt={alt}/>;\n  return <AuthedBlobImage url={url} alt={alt} className={className} onUnavailable={onUnavailable}/>;\n}";
+  if (a.split(sigAnchor).length !== 2) throw new Error("phone-patch: AuthedImage anchor");
+  const newImage = [
+    "type ImgLoad = (event: React.SyntheticEvent<HTMLImageElement>) => void;",
+    "function EvidenceThumb({ id, url, title, lead, onOpen }: { id: string; url: string; title: string; lead: boolean; onOpen: () => void }) {",
+    "  const key = `athar-img-ratio-${id}`;",
+    "  const [ratio, setRatio] = useState<number>(() => { try { const v = parseFloat(localStorage.getItem(key) || ''); return v > 0 ? v : 0; } catch { return 0; } });",
+    "  const loaded: ImgLoad = event => { const w = event.currentTarget.naturalWidth; const h = event.currentTarget.naturalHeight; if (w && h) { const r = w / h; try { localStorage.setItem(key, String(r)); } catch { /* ignore */ } setRatio(r); } };",
+    "  return <button className={`achievement-thumb${lead ? ' achievement-thumb-lead' : ''}`} type=\"button\" data-fit={ratio ? '1' : '0'} style={ratio ? ({ '--r': ratio } as any) : undefined} onClick={onOpen} aria-label={`عرض ${title} بالحجم الكامل`}><AuthedImage className=\"achievement-thumb-img\" url={url} alt={title} onLoad={loaded}/></button>;",
+    "}",
+    "function AuthedImage({ url, alt, className, onUnavailable, onLoad }: { url: string | null; alt: string; className?: string; onUnavailable?: () => void; onLoad?: ImgLoad }) {",
+    "  if (url && url.indexOf(\"sig=\") >= 0) return <img className={className} src={url} alt={alt} onLoad={onLoad}/>;",
+    "  return <AuthedBlobImage url={url} alt={alt} className={className} onUnavailable={onUnavailable} onLoad={onLoad}/>;",
+    "}",
+  ].join("\n");
+  a = a.replace(sigAnchor, () => newImage);
+  const blobSig = "function AuthedBlobImage({ url, alt, className, onUnavailable }: { url: string | null; alt: string; className?: string; onUnavailable?: () => void }) {";
+  if (a.split(blobSig).length !== 2) throw new Error("phone-patch: AuthedBlobImage anchor");
+  a = a.replace(blobSig, () => "function AuthedBlobImage({ url, alt, className, onUnavailable, onLoad }: { url: string | null; alt: string; className?: string; onUnavailable?: () => void; onLoad?: ImgLoad }) {");
+  const blobImg = "  return <img className={className} src={src} alt={alt} />;\n}\n\nfunction AuthedVideo";
+  if (a.split(blobImg).length !== 2) throw new Error("phone-patch: blob img anchor");
+  a = a.replace(blobImg, () => "  return <img className={className} src={src} alt={alt} onLoad={onLoad}/>;\n}\n\nfunction AuthedVideo");
+  const leadStart = a.indexOf("{images.slice(0, 1).map((a, index) => <button");
+  if (leadStart < 0) throw new Error("phone-patch: lead gallery start");
+  const leadEnd = a.indexOf("</button>)}", leadStart) + "</button>)}".length;
+  a = a.slice(0, leadStart) + "{images.slice(0, 1).map(a => <EvidenceThumb key={a.id} id={a.id} url={a.downloadUrl as string} title={a.title} lead onOpen={() => setZoom({ url: a.downloadUrl as string, title: a.title })}/>)}" + a.slice(leadEnd);
+  const restStart = a.indexOf("{images.slice(1).map(a => <button");
+  if (restStart < 0) throw new Error("phone-patch: rest gallery start");
+  const restEnd = a.indexOf("</button>)}", restStart) + "</button>)}".length;
+  a = a.slice(0, restStart) + "{images.slice(1).map(a => <EvidenceThumb key={a.id} id={a.id} url={a.downloadUrl as string} title={a.title} lead={false} onOpen={() => setZoom({ url: a.downloadUrl as string, title: a.title })}/>)}" + a.slice(restEnd);
+  fs.writeFileSync(appPath, a);
+  fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n.achievement-thumb-lead[data-fit=\"1\"] { flex: 0 0 auto; height: auto; width: min(100%, calc(70vh * var(--r))); aspect-ratio: var(--r); margin-inline: auto; padding: 0; }\n.achievement-thumb[data-fit=\"1\"]:not(.achievement-thumb-lead) { height: 96px; width: auto; aspect-ratio: var(--r); }\n.achievement-gallery-rest { align-items: flex-start; }\n.achievement-thumb[data-fit=\"1\"] img, .achievement-thumb[data-fit=\"1\"] .achievement-thumb-img { width: 100%; height: 100%; }\n");
+}

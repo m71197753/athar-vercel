@@ -1042,3 +1042,26 @@ fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n
   fs.writeFileSync(appPath, a);
   fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* One gallery: the first evidence image full width, the rest in a row, all from the same thumbnail component */\n.achievement-gallery { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }\n.achievement-thumb-lead { flex: 1 0 100%; width: 100%; height: 220px; }\n.achievement-hero { min-height: 0; }\n");
 }
+
+{
+  const appPath = path.join(root, "artifacts/athar-students/src/App.tsx");
+  let a = fs.readFileSync(appPath, "utf8");
+  const stateAnchor = "  const [missingEvidence, setMissingEvidence] = useState<string[]>([]);";
+  if (a.indexOf(stateAnchor) < 0) throw new Error("phone-patch: missingEvidence state missing");
+  a = a.replace(stateAnchor, stateAnchor + "\n  const [zoom, setZoom] = useState<{ url: string; title: string } | null>(null);");
+  const galleryAnchor = "onClick={() => onManageAttachments ? onManageAttachments(item) : undefined} aria-label={`معاينة ${a.title}`}";
+  if (a.indexOf(galleryAnchor) < 0) throw new Error("phone-patch: gallery button handler missing");
+  a = a.replace(galleryAnchor, "onClick={() => setZoom({ url: a.downloadUrl as string, title: a.title })} aria-label={`عرض ${a.title} بالحجم الكامل`}");
+  const closeAnchor = "  </article>;\n}";
+  if (a.indexOf(closeAnchor) < 0) throw new Error("phone-patch: card close marker missing");
+  const lightbox = [
+    "    {zoom && <div className=\"evidence-lightbox\" role=\"dialog\" aria-modal=\"true\" aria-label={zoom.title} onClick={() => setZoom(null)}>",
+    "      <button type=\"button\" className=\"evidence-lightbox-close\" aria-label=\"إغلاق\" onClick={() => setZoom(null)}>×</button>",
+    "      <img src={zoom.url} alt={zoom.title} onClick={event => event.stopPropagation()}/>",
+    "    </div>}",
+    closeAnchor,
+  ].join("\n");
+  a = a.replace(closeAnchor, lightbox);
+  fs.writeFileSync(appPath, a);
+  fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* Evidence images show whole; tapping one opens it full screen */\n.achievement-thumb-lead { height: 300px; }\n.achievement-thumb img, .achievement-thumb-img, .saved-evidence-image { object-fit: contain !important; background: #fff; }\n.dark .achievement-thumb img, .dark .achievement-thumb-img, .dark .saved-evidence-image { background: #0f172a; }\n.evidence-lightbox { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 14, 22, .92); }\n.evidence-lightbox img { max-width: 96vw; max-height: 88vh; object-fit: contain; border-radius: 12px; background: #fff; }\n.evidence-lightbox-close { position: absolute; top: 14px; inset-inline-end: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #0f172a; font-size: 24px; line-height: 1; cursor: pointer; }\n");
+}

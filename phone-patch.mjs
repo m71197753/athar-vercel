@@ -746,4 +746,8 @@ edit("artifacts/athar-students/src/resume/resume-studio.css",
 edit("artifacts/athar-students/src/App.tsx",
   "<SignIn routing=\"path\" path={`${basePath}/sign-in`} signUpUrl={preserveDemo ? `${basePath}/sign-up?from=language-demo` : `${basePath}/sign-up`} forceRedirectUrl={preserveDemo ? languageRedirect : undefined}/></div>;",
   "<SignIn routing=\"path\" path={`${basePath}/sign-in`} signUpUrl={preserveDemo ? `${basePath}/sign-up?from=language-demo` : `${basePath}/sign-up`} forceRedirectUrl={preserveDemo ? languageRedirect : undefined}/><p className=\"auth-signup-hint\" data-testid=\"text-signup-hint\">ليس لديك حساب على أثر؟ <Link href={preserveDemo ? '/sign-up?from=language-demo' : '/sign-up'} className=\"text-link\" data-testid=\"link-create-account\">أنشئ حساباً</Link></p></div>;");
+// 60. Achievement image fills the card edge to edge.
+edit("artifacts/athar-students/src/index.css",
+  ".achievement-hero video.achievement-hero-media { background: #0f172a; }",
+  ".achievement-hero video.achievement-hero-media { background: #0f172a; }\n/* The achievement image fills the card edge to edge, with no padded frame around it */\n.achievement-card.achievement-card-v2 .achievement-hero { margin: -15px -15px 4px; width: calc(100% + 30px); border-radius: 16px 16px 0 0; }\n.achievement-card.achievement-card-v2 .achievement-hero-media { border-radius: 16px 16px 0 0; max-height: 320px; object-fit: cover; }\n@media (max-width: 640px) {\n  .achievement-card.achievement-card-v2 .achievement-hero { margin: -14px -13px 4px; width: calc(100% + 26px); }\n}");
 console.log("phone-patch: applied");

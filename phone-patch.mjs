@@ -1125,3 +1125,36 @@ fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n
 {
   fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n.achievement-thumb-lead[data-fit=\"1\"] { width: 100%; }\n");
 }
+
+// 76. Always visible «إرسال رسالة» and «نسخ» next to every account email: in the admin side panel (accounts, admins, suspended) and the full accounts list.
+{
+  const p = path.join(root, "artifacts/athar-students/src/admin/AdminPage.tsx");
+  let a = fs.readFileSync(p, "utf8");
+  const start = a.indexOf("function EmailActionMenu({ email }: { email?: string | null }) {");
+  const endMarker = "type BootcampRow =";
+  const end = a.indexOf(endMarker);
+  if (start < 0 || end < 0 || end < start) throw new Error("phone-patch: EmailActionMenu block");
+  const replacement = [
+    "function EmailActionMenu({ email }: { email?: string | null }) {",
+    "  const [note, setNote] = useState('');",
+    "  const address = String(email || '').trim();",
+    "  if (!address) return <span dir=\"ltr\" className=\"adm-email\">—</span>;",
+    "  return <span className=\"adm-email-menu\" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>",
+    "    <span dir=\"ltr\" className=\"adm-email\">{address}</span>",
+    "    <button type=\"button\" className=\"button button-outline button-compact\" onClick={async () => {",
+    "      const ok = await copyEmailText(address);",
+    "      setNote(ok ? 'تم النسخ' : 'تعذّر النسخ');",
+    "      window.setTimeout(() => setNote(''), 1800);",
+    "    }}>{note || 'نسخ'}</button>",
+    "    <a className=\"button button-outline button-compact\" href={'mailto:' + address}>إرسال رسالة</a>",
+    "  </span>;",
+    "}",
+    "",
+    "",
+  ].join("\n");
+  a = a.slice(0, start) + replacement + a.slice(end);
+  const rowAnchor = "<small dir=\"ltr\">{item.ownerId}</small></div>";
+  if (a.split(rowAnchor).length !== 2) throw new Error("phone-patch: details row anchor");
+  a = a.replace(rowAnchor, () => "<small dir=\"ltr\">{item.ownerId}</small>{['accounts', 'admins', 'suspended'].includes(kind) && String(item.subtitle || '').split(' · ')[0].includes('@') && <EmailActionMenu email={String(item.subtitle).split(' · ')[0]}/>}</div>");
+  fs.writeFileSync(p, a);
+}

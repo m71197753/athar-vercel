@@ -163,6 +163,8 @@ sed -i 's#<head>#<head><script src="/blob-upload-shim.js"></script>#' "$OUT/stat
 grep -c blob-upload-shim "$OUT/static/index.html"
 node "$HERE/bundle-api.mjs" "$PWD" "$OUT/functions/api.func/index.mjs"
 echo '{"runtime":"nodejs22.x","handler":"index.mjs","launcherType":"Nodejs","shouldAddHelpers":false,"maxDuration":30}' > "$OUT/functions/api.func/.vc-config.json"
-echo '{"version":3,"routes":[{"src":"/api(/.*)?","dest":"/api"},{"handle":"filesystem"},{"src":"/(.*)","dest":"/index.html"}]}' > "$OUT/config.json"
+cat > "$OUT/config.json" <<ZZCFG
+{"version":3,"routes":[{"src":"/api(/.*)?","dest":"/api","headers":{"X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}},{"handle":"filesystem"},{"src":"/(.*)","dest":"/index.html","headers":{"X-Content-Type-Options":"nosniff","X-Frame-Options":"SAMEORIGIN","Referrer-Policy":"strict-origin-when-cross-origin","Permissions-Policy":"camera=(), geolocation=(), payment=(), microphone=(self)","Cross-Origin-Opener-Policy":"same-origin-allow-popups","Content-Security-Policy-Report-Only":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.clerk.accounts.dev https://vercel.com https://*.blob.vercel-storage.com; frame-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"}}]}
+ZZCFG
 cd "$HERE"
 find .vercel/output -maxdepth 3 | head -20

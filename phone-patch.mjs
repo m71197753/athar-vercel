@@ -1176,3 +1176,98 @@ fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n
   rep("              {u.shared && <button type=\"button\" className=\"button button-outline button-compact\" onClick={() => setPending({ kind: 'revoke', user: u })}>", "              <EmailActionMenu email={u.email} showAddress={false}/>\n              {u.shared && <button type=\"button\" className=\"button button-outline button-compact\" onClick={() => setPending({ kind: 'revoke', user: u })}>");
   fs.writeFileSync(p, a);
 }
+
+// 78. Lessons/blocks: text + link + one attachment live together in one form (no exclusive «نوع المحتوى» choice). New optional field `linkUrl` carries the link when an attachment is present; otherwise the link stays in `url` (type link) and text stays in `body`.
+{
+  const rd = f => fs.readFileSync(path.join(root, f), "utf8");
+  const wr = (f, s) => fs.writeFileSync(path.join(root, f), s);
+  const once = (s, from, to, tag) => {
+    if (s.split(from).length !== 2) throw new Error("phone-patch: sec78 anchor missing: " + tag + " " + from.slice(0, 60));
+    return s.replace(from, () => to);
+  };
+  const all = (s, from, to, n, tag) => {
+    const c = s.split(from).length - 1;
+    if (c !== n) throw new Error("phone-patch: sec78 count " + c + " != " + n + " for " + tag);
+    return s.split(from).join(to);
+  };
+  // types and zod
+  let z = rd("lib/api-zod/src/generated/api.ts");
+  z = all(z, `"mediaType": zod.enum(['image', 'audio', 'video', 'file']).optional(),`, `"mediaType": zod.enum(['image', 'audio', 'video', 'file']).optional(),\n  "linkUrl": zod.string().max(2048).optional(),`, 19, "zod");
+  wr("lib/api-zod/src/generated/api.ts", z);
+  let t = rd("lib/api-zod/src/generated/types/sectionBlock.ts");
+  t = once(t, "  unitId?: string;\n}", "  unitId?: string;\n  /** @maxLength 2048 */\n  linkUrl?: string;\n}", "sectionBlock.ts");
+  wr("lib/api-zod/src/generated/types/sectionBlock.ts", t);
+  let sc = rd("lib/api-client-react/src/generated/api.schemas.ts");
+  sc = once(sc, "export interface SectionBlock {\n  id?: string;", "export interface SectionBlock {\n  linkUrl?: string;\n  id?: string;", "schemas");
+  wr("lib/api-client-react/src/generated/api.schemas.ts", sc);
+  let ps = rd("lib/db/src/schema/platform-sections.ts");
+  ps = once(ps, "export type PlatformSectionBlock = {\n  unitId?: string;", "export type PlatformSectionBlock = {\n  unitId?: string;\n  linkUrl?: string;", "db sections");
+  wr("lib/db/src/schema/platform-sections.ts", ps);
+  let ln = rd("lib/db/src/schema/learning.ts");
+  ln = once(ln, "mediaType?: string; unitId?: string;\n  }>()", "mediaType?: string; unitId?: string; linkUrl?: string;\n  }>()", "db learning");
+  wr("lib/db/src/schema/learning.ts", ln);
+  let oa = rd("lib/api-spec/openapi.yaml");
+  oa = once(oa, "        unitId: { type: string, format: uuid }\n    SectionCourseUnit:", "        unitId: { type: string, format: uuid }\n        linkUrl: { type: string, maxLength: 2048 }\n    SectionCourseUnit:", "openapi");
+  wr("lib/api-spec/openapi.yaml", oa);
+  // server validation
+  let ad = rd("artifacts/api-server/src/routes/admin.ts");
+  ad = once(ad, "function validSectionBlocks(blocks: Array<{ type: string; url: string; mediaType?: string; unitId?: string }>, allowUnits = false) {\n  return blocks.every(block => (!allowUnits && block.unitId !== undefined) ? false :",
+    "function validSectionBlocks(blocks: Array<{ type: string; url: string; mediaType?: string; unitId?: string; linkUrl?: string }>, allowUnits = false) {\n  return blocks.every(block => (block.linkUrl !== undefined && !(block.type === \"media\" && block.linkUrl !== \"\" && validUrl(\"resource\", block.linkUrl))) ? false : (!allowUnits && block.unitId !== undefined) ? false :", "admin validate");
+  wr("artifacts/api-server/src/routes/admin.ts", ad);
+  // admin editor
+  const ef = "artifacts/athar-students/src/admin/SectionContentBlockEditor.tsx";
+  let e = rd(ef);
+  const cut = (s, a, b, to, tag) => {
+    const i = s.indexOf(a), j = s.indexOf(b, i);
+    if (i < 0 || j < 0 || s.indexOf(a, i + 1) >= 0) throw new Error("phone-patch: sec78 cut anchor " + tag);
+    return s.slice(0, i) + to + s.slice(j);
+  };
+  e = once(e, "  const requestUpload = useRequestSectionMediaUpload();", `  const requestUpload = useRequestSectionMediaUpload();
+  const hasMedia = block.type === "media";
+  const linkValue = block.type === "link" ? block.url : (block.linkUrl ?? "");
+  const setLink = (value: string) => {
+    if (hasMedia) onChange({ linkUrl: value || undefined });
+    else onChange({ type: value ? "link" : "text", url: value, mediaType: undefined, linkUrl: undefined });
+  };
+  const removeMedia = () => onChange(linkValue
+    ? { type: "link", url: linkValue, mediaType: undefined, linkUrl: undefined }
+    : { type: "text", url: "", mediaType: undefined, linkUrl: undefined });`, "e1");
+  e = once(e, `          body: block.body,\n          url: confirmed.url,\n        });`, `          body: block.body,\n          url: confirmed.url,\n          linkUrl: index === 0 && linkValue ? linkValue : undefined,\n        });`, "e2");
+  // replace fieldset .. title label
+  e = cut(e, `    <fieldset className="adm-kind adm-section-block-kind">`, `     <label className="adm-field"><span>{block.type === "link"`, "", "fieldset");
+  e = once(e, `{block.type === "link" ? "عنوان الرابط" : block.type === "media" ? "عنوان المرفق" : "عنوان النص"}`, `العنوان`, "title");
+  // replace description/text/link fields
+  e = cut(e, `    {block.type !== "text" && <label className="adm-field"><span>{block.type === "link" ? "وصف الرابط"`, `    {block.type === "media" && <>`, `    <label className="adm-field"><span>النص{block.type === "text" && !linkValue ? <> <RequiredMark/></> : null}</span>
+      <textarea required={block.type === "text" && !linkValue} maxLength={2000} rows={3} value={block.body} onChange={event => onChange({ body: event.target.value })} data-testid={testIdPrefix ? \`\${testIdPrefix}-body\` : undefined}/>
+    </label>
+    <label className="adm-field"><span>الرابط</span>
+      <input type="url" dir="ltr" maxLength={2048} placeholder="https://" value={linkValue} onChange={event => setLink(event.target.value)} data-testid={testIdPrefix ? \`\${testIdPrefix}-url\` : undefined}/>
+    </label>
+`, "fields");
+  e = once(e, `    {block.type === "media" && <>\n      <label className="adm-field"><span>اختيار صورة`, `    <>\n      <label className="adm-field"><span>المرفق: اختيار صورة`, "media open");
+  e = once(e, `      {block.url && <span className="adm-upload-status">`, `      {hasMedia && block.url && <button type="button" className="button button-outline" disabled={uploading} onClick={removeMedia}>إزالة المرفق</button>}\n      {hasMedia && block.url && <span className="adm-upload-status">`, "status");
+  e = once(e, `سيظهر للطلاب بعد نشر المحتوى.</span>}\n    </>}\n  </div>;`, `سيظهر للطلاب بعد نشر المحتوى.</span>}\n    </>\n  </div>;`, "media close");
+  wr(ef, e);
+  // admin panel validation
+  let sp = rd("artifacts/athar-students/src/admin/SectionsAdminPanel.tsx");
+  sp = all(sp, `(block.type === "media" && (!validMediaUrl(block.url) || !block.mediaType))`, `(block.type === "media" && (!validMediaUrl(block.url) || !block.mediaType || Boolean(block.linkUrl && !validUrl(block.linkUrl))))`, 2, "panel");
+  wr("artifacts/athar-students/src/admin/SectionsAdminPanel.tsx", sp);
+  // student renderers
+  const linkEl = (b, cls) => `{${b}.linkUrl && /^https?:\\/\\//i.test(${b}.linkUrl) && <a className="${cls}" href={${b}.linkUrl} target="_blank" rel="noopener noreferrer" data-testid="lesson-extra-link"><span className="custom-section-link-copy"><b>فتح الرابط</b><span dir="ltr">{${b}.linkUrl}</span></span></a>}`;
+  const cp = "artifacts/athar-students/src/sections/CustomSectionPage.tsx";
+  let c = rd(cp);
+  c = once(c, `              : null}\n    </section>;\n  };\n  const roomCourse`, `              : null}\n      ${linkEl("block", "custom-section-link")}\n    </section>;\n  };\n  const roomCourse`, "custom");
+  wr(cp, c);
+  const mp = "artifacts/athar-students/src/sections/ModuleSectionContent.tsx";
+  let m = rd(mp);
+  m = once(m, `                      : null}\n            </article>\n          : <article className="module-managed-text"`, `                      : null}\n              ${linkEl("block", "module-managed-link")}\n            </article>\n          : <article className="module-managed-text"`, "module");
+  wr(mp, m);
+  const dp = "artifacts/athar-students/src/admin/SectionDraftPreview.tsx";
+  let d = rd(dp);
+  d = once(d, `<Download size={16}/> فتح الملف</a></div>}\n    </section>;`, `<Download size={16}/> فتح الملف</a></div>}\n      ${linkEl("block", "custom-section-link")}\n    </section>;`, "draft");
+  wr(dp, d);
+  const rp = "artifacts/athar-students/src/sections/CourseLearningRoom.tsx";
+  let r = rd(rp);
+  r = once(r, `            {renderStage(active.block)}`, `            {renderStage(active.block)}\n            ${linkEl("active.block", "custom-section-link")}`, "room");
+  wr(rp, r);
+}

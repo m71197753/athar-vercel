@@ -464,4 +464,24 @@ edit("artifacts/athar-students/src/admin/AchievementEvidenceReviewPanel.tsx",
   "    <div className=\"adm-evidence-main\">\n",
   "    <div className=\"adm-evidence-main\">\n      {file && !pending && previewUrl && isImage(item) && <button type=\"button\" className=\"adm-evidence-inline\" onClick={() => onPreview(item)} aria-label={`معاينة ${item.originalName || item.title}`} data-testid={`image-evidence-${item.id}`}>\n        <AuthedPreviewImage url={previewUrl} alt={item.originalName || item.title || 'صورة الدليل'}/>\n      </button>}\n      {file && !pending && previewUrl && isVideo(item) && <AuthedVideo className=\"adm-evidence-inline-video\" url={previewUrl}/>}\n");
 fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* One main evidence image or video on top of the achievement card */\n.achievement-hero { display: block; width: 100%; margin: 0 0 12px; padding: 0; border: 0; background: #eef2f7; border-radius: 14px; overflow: hidden; cursor: zoom-in; }\n.achievement-hero-media { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; }\n.achievement-compact .achievement-hero-media { max-height: 160px; }\n");
+// 44. Weekly reminder: pick a step automatically, always explain a disabled save, and confirm the save.
+edit("artifacts/athar-students/src/App.tsx",
+  "    setInitialized(true);\n  }, [result.data, initialized]);",
+  "    setInitialized(true);\n  }, [result.data, initialized]);\n  useEffect(() => {\n    if (!result.data || !reminderEnabled) return;\n    const open = (result.data.tasks || []).filter(task => task.status !== 'completed');\n    if (!open.length) return;\n    if (!open.some(task => task.id === reminderTaskId)) setReminderTaskId(open[0].id);\n  }, [result.data, reminderEnabled, reminderTaskId]);");
+edit("artifacts/athar-students/src/App.tsx",
+  "  const [pushError, setPushError] = useState('');",
+  "  const [pushError, setPushError] = useState('');\n  const [reminderSaved, setReminderSaved] = useState('');");
+edit("artifacts/athar-students/src/App.tsx",
+  "        setPushConsent(Boolean(reminder.consentAt));\n        setReminderCache(reminder);",
+  "        setPushConsent(Boolean(reminder.consentAt));\n        setReminderCache(reminder);\n        setReminderSaved(reminder.nextReminderAt\n          ? `تم حفظ التذكير. الموعد القادم: ${new Date(reminder.nextReminderAt).toLocaleDateString('ar-SA')}`\n          : 'تم حفظ التذكير.');");
+edit("artifacts/athar-students/src/App.tsx",
+  "  const stageLabel = (stage: number) => {",
+  "  const reminderBlocked = !result.data?.plan\n    ? 'احفظ وجهتك وخطتك أولًا من النموذج أسفل الصفحة، ثم فعّل التذكير.'\n    : incompleteTasks.length === 0\n      ? 'خطتك لا تحتوي خطوة غير مكتملة. أضف خطوة واحدة على الأقل لتحديد ما يذكّرك به.'\n      : reminderEnabled && !reminderTaskId\n        ? 'اختر الخطوة التي يذكّرك بها.'\n        : reminderEnabled && reminderChannel === 'push' && !pushConsent\n          ? 'وافق على إشعار المتصفح قبل الحفظ.'\n          : '';\n  const stageLabel = (stage: number) => {");
+edit("artifacts/athar-students/src/App.tsx",
+  "        <button className=\"button button-outline button-compact\" type=\"button\" onClick={saveReminderSettings}",
+  "        {reminderBlocked && <small className=\"reminder-blocked\" role=\"status\" data-testid=\"status-roadmap-reminder-blocked\">{reminderBlocked}</small>}\n        {reminderSaved && !reminderBlocked && <small className=\"reminder-saved\" role=\"status\" data-testid=\"status-roadmap-reminder-saved\"><Check size={13}/> {reminderSaved}</small>}\n        <button className=\"button button-outline button-compact\" type=\"button\" onClick={saveReminderSettings}");
+edit("artifacts/athar-students/src/App.tsx",
+  "onChange={event => { setReminderEnabled(event.target.checked); if (event.target.checked && !reminderTaskId && incompleteTasks[0]) setReminderTaskId(incompleteTasks[0].id); }}",
+  "onChange={event => { setReminderEnabled(event.target.checked); setReminderSaved(''); if (event.target.checked && !reminderTaskId && incompleteTasks[0]) setReminderTaskId(incompleteTasks[0].id); }}");
+fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* Weekly reminder: say why save is unavailable, and confirm a save */\n.reminder-blocked { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: #b45309; font-weight: 700; font-size: 13px; line-height: 1.7; }\n.reminder-saved { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: #15803d; font-weight: 700; font-size: 13px; line-height: 1.7; }\n");
 console.log("phone-patch: applied");

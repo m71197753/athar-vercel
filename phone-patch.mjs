@@ -440,4 +440,11 @@ edit("artifacts/athar-students/src/App.tsx",
   "<AuthedImage url={a.downloadUrl as string} alt={a.title}/>",
   "<AuthedImage url={a.downloadUrl as string} alt={a.title} onUnavailable={() => setMissingEvidence(prev => prev.indexOf(a.id) >= 0 ? prev : [...prev, a.id])}/>");
 fs.appendFileSync(path.join(root, "artifacts/athar-students/src/index.css"), "\n/* Text selection is off for page content; fields and code stay selectable */\nhtml, body { -webkit-user-select: none; -moz-user-select: none; user-select: none; -webkit-touch-callout: none; }\ninput, textarea, select, option, [contenteditable=\"true\"], [contenteditable=\"\"], pre, code, kbd, samp, .selectable { -webkit-user-select: text; -moz-user-select: text; user-select: text; -webkit-touch-callout: default; }\n");
+// 42. Coarse per-IP rate limiting on the API (AI routes tighter) so uploads and AI calls cannot be hammered.
+edit("artifacts/api-server/src/app.ts",
+  "const app: Express = express();",
+  "const app: Express = express();\napp.set(\"trust proxy\", true);\n\nconst rateBuckets = new Map<string, { count: number; resetAt: number }>();\nconst rateLimit = (max: number, windowMs: number) =>\n  (req: any, res: any, next: any): void => {\n    const now = Date.now();\n    const key = `${req.ip || req.socket.remoteAddress || \"unknown\"}|${req.method}`;\n    const bucket = rateBuckets.get(key);\n    if (!bucket || bucket.resetAt <= now) {\n      if (rateBuckets.size > 5000) {\n        for (const [entryKey, entry] of rateBuckets) if (entry.resetAt <= now) rateBuckets.delete(entryKey);\n      }\n      rateBuckets.set(key, { count: 1, resetAt: now + windowMs });\n      next();\n      return;\n    }\n    bucket.count += 1;\n    if (bucket.count > max) {\n      res.setHeader(\"Retry-After\", String(Math.ceil((bucket.resetAt - now) / 1000)));\n      res.status(429).json({ error: \"عدد الطلبات كبير. انتظر قليلاً ثم حاول مرة أخرى.\" });\n      return;\n    }\n    next();\n  };");
+edit("artifacts/api-server/src/app.ts",
+  "app.use(\"/api\", router);",
+  "app.use(\"/api/ai\", rateLimit(30, 60_000));\napp.use(\"/api\", rateLimit(600, 60_000));\napp.use(\"/api\", router);");
 console.log("phone-patch: applied");

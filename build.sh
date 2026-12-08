@@ -8,6 +8,7 @@ HERE=$(pwd)
 cd _athar
 node "$HERE/phone-patch.mjs" .
 node "$HERE/patch-link.mjs" .
+node "$HERE/image-patch.mjs" .
 cat > artifacts/api-server/src/lib/academy-storage.ts <<'ZZEOF'
 // Vercel Blob replacement for the Replit App Storage module (same exports).
 import { del, get, head } from "@vercel/blob";

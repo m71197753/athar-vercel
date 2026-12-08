@@ -1,5 +1,5 @@
 // Resize and compress picked images before upload (profile photo, evidence, submissions,
-// ads, section media), and guard empty picks. Fails the build if any anchor is missing,
+// ads, section media, academy library), and guard empty picks. Fails the build if any anchor is missing,
 // so the previous deployment stays live.
 import fs from "node:fs";
 import path from "node:path";
@@ -54,3 +54,10 @@ edit(sectionEditor, "    const selectedFiles = files.map(file => {",
   "    let preparedFiles: File[];\n    try {\n      preparedFiles = [];\n      for (const file of files) preparedFiles.push(await compressImageFile(file));\n    } catch (prepareError) {\n      setUploadError(prepareError instanceof Error && prepareError.message ? prepareError.message : \"تعذّر تجهيز الملف المختار.\");\n      return;\n    }\n    files = preparedFiles;\n    const selectedFiles = files.map(file => {");
 
 console.log("image compression patch applied");
+
+// 5. Academy library (student files): images are allowed there too.
+const academyFiles = "artifacts/athar-students/src/academy/StudentPages.tsx";
+edit(academyFiles, "import { uploadFile } from '../lib/upload-file';",
+  "import { compressImageFile } from '../lib/image-compress';\nimport { uploadFile } from '../lib/upload-file';");
+edit(academyFiles, "      for (const [index, file] of files.entries()) {\n        const mime = studentFileMime(file.name);",
+  "      for (const [index, queued] of files.entries()) {\n        let file = queued;\n        try {\n          file = await compressImageFile(queued);\n        } catch (prepareError) {\n          failures.push(queued.name + ' (' + (prepareError instanceof Error && prepareError.message ? prepareError.message : 'تعذّر تجهيز الملف') + ')');\n          continue;\n        }\n        const mime = studentFileMime(file.name);");

@@ -20,6 +20,8 @@ import "./annual-plan.css";
  */
 
 const NOTE_LIMIT = 240;
+// خطة محمد بتتجهّز في حسابه أول مرة، من غير ما يحتاج يضغط «ابدأ من خطة ٢٠٢٧».
+const OWNER_EMAIL = "m71197753@gmail.com";
 type Status = "idle" | "saving" | "saved" | "error" | "too-big";
 function newId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -180,6 +182,18 @@ export function AnnualPlanPage() {
     loadedRef.current = true;
     setPlan(readPlan(user?.unsafeMetadata));
   }, [isLoaded, user]);
+
+  // تجهيز خطة ٢٠٢٧ جاهزة في حساب صاحب المنصة أول مرة بس.
+  const seededRef = useRef(false);
+  useEffect(() => {
+    if (!plan || seededRef.current) return;
+    const email = user?.primaryEmailAddress?.emailAddress?.toLowerCase();
+    if (email !== OWNER_EMAIL) { seededRef.current = true; return; }
+    if (plan.templateId || (plan.areas ?? []).length > 0) { seededRef.current = true; return; }
+    seededRef.current = true;
+    dirtyRef.current = true;
+    setPlan({ ...plan, templateId: PLAN_2027_TEMPLATE.id, year: PLAN_2027_TEMPLATE.year });
+  }, [plan, user]);
 
   const persist = useCallback(async (next: StoredPlan) => {
     const current = userRef.current;

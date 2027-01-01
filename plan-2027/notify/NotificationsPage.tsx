@@ -43,15 +43,16 @@ function useNotifyStore() {
   const { isLoaded, user } = useUser();
   const [store, setStore] = useState<StoredNotify | null>(null);
   const [saving, setSaving] = useState(false);
-  const loadedRef = useRef(false);
   const userRef = useRef(user);
+  const meta = user?.unsafeMetadata;
 
   useEffect(() => { userRef.current = user; }, [user]);
+  // الجرس والصفحة بيقروا نفس المفتاح، فلازم الجرس يتابع أي تغيير في حساب المستخدم
+  // (تذكير جديد مثلًا) بدل ما يفضل على الحالة اللي قُرأت أول مرة.
   useEffect(() => {
-    if (!isLoaded || loadedRef.current) return;
-    loadedRef.current = true;
-    setStore(readNotify(user?.unsafeMetadata));
-  }, [isLoaded, user]);
+    if (!isLoaded) return;
+    setStore(readNotify(meta));
+  }, [isLoaded, meta]);
 
   const save = useCallback(async (next: StoredNotify) => {
     const current = userRef.current;

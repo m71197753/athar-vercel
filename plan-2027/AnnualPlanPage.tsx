@@ -248,7 +248,10 @@ export function AnnualPlanPage() {
     const todayMarks = marksOfDay(prayerLog, today);
     return areas.map(area => area.id !== PRAYER_AREA_ID ? area : {
       ...area,
-      steps: area.steps.map(step => ({ ...step, done: todayMarks.find(mark => prayerStepId(mark.key) === step.id)?.done ?? false })),
+      steps: area.steps.map(step => {
+        const done = todayMarks.find(mark => prayerStepId(mark.key) === step.id)?.done ?? false;
+        return { ...step, done, status: done ? "done" as const : "todo" as const, startedAt: undefined };
+      }),
     });
   }, [areas, prayerLog, today]);
   const allSteps = useMemo(() => areasLive.flatMap(area => area.steps), [areasLive]);

@@ -116,13 +116,13 @@ export async function disablePush(): Promise<PushStatus> {
 }
 
 /** تنبيه تجريبي للمستخدم نفسه عشان يتأكد إن الإشعارات بتوصله. */
-export async function sendTestPush(): Promise<{ sent: boolean; reason: string; status?: number }> {
+export async function sendTestPush(): Promise<{ sent: boolean; reason: string; status?: number; error?: string }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), 25000);
   try {
     const response = await fetch(`${basePath}/api/push/test`, { method: "POST", credentials: "include", signal: controller.signal });
-    const body = (await response.json().catch(() => ({}))) as { sent?: boolean; reason?: string; status?: number };
-    return { sent: !!body.sent, reason: body.reason ?? (response.ok ? "ok" : "failed"), status: body.status };
+    const body = (await response.json().catch(() => ({}))) as { sent?: boolean; reason?: string; status?: number; error?: string };
+    return { sent: !!body.sent, reason: body.reason ?? (response.ok ? "ok" : "failed"), status: body.status, error: body.error };
   } catch {
     return { sent: false, reason: "timeout" };
   } finally {

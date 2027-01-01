@@ -43,13 +43,14 @@ router.get("/push/status", requireAuth, async (_req, res) => {
 router.post("/push/test", requireAuth, async (_req, res) => {
   noStore(res);
   // أي تعليق في Clerk أو web-push ما يعلّقش الزرار في المتصفح — بنرد دايمًا.
-  const guard = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 10_000));
+  const guard = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 9_000));
   try {
     const result = await Promise.race([sendTestPush(res.locals.userId as string), guard]);
-    res.status(result.sent ? 200 : 409).json(result);
+    // بنرجّع 200 دايمًا مع النتيجة جواها، عشان الفرونت يقرأ السبب مهما كان.
+    res.json(result);
   } catch (error) {
     const timeout = error instanceof Error && error.message === "timeout";
-    res.status(timeout ? 504 : 500).json({ sent: false, reason: timeout ? "timeout" : "failed" });
+    res.json({ sent: false, reason: timeout ? "timeout" : "failed", error: timeout ? "server did not answer in 9s" : "unexpected" });
   }
 });
 

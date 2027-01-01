@@ -256,12 +256,18 @@ export async function sendTestPush(userId: string) {
     return { sent: true, reason: "ok" as const };
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode;
+    const body = typeof (error as { body?: unknown }).body === "string" ? String((error as { body?: string }).body) : "";
     if (status === 404 || status === 410) {
       await unsubscribeUser(userId).catch(() => undefined);
-      return { sent: false, reason: "expired" as const, status };
+      return { sent: false, reason: "expired" as const, status, error: body.slice(0, 200) || "subscription gone" };
     }
     logger.warn({ userId, status }, "Test push failed");
-    return { sent: false, reason: status === 401 || status === 403 ? "keys" as const : "failed" as const, status };
+    return {
+      sent: false,
+      reason: status === 401 || status === 403 ? "keys" as const : "failed" as const,
+      status,
+      error: (body || (error instanceof Error ? error.message : "")).slice(0, 200),
+    };
   }
 }
 

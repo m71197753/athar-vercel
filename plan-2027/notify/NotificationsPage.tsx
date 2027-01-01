@@ -151,6 +151,13 @@ function useNotifyDigest(includeReviews: boolean) {
     void save({ ...store, prayers: { on: true, cityId: "manzala" }, reminders: [...kept, ...prayerReminders()] });
   }, [store, user, save]);
 
+  const todayTasks = useMemo(() => {
+    if (!isLoaded) return [];
+    const plan = readPlan(user?.unsafeMetadata);
+    return tasksOfDay(plan.templateId, plan.year, planToday(), plan.taskStates)
+      .map(task => ({ id: task.id, text: task.text, done: task.done }));
+  }, [isLoaded, user?.unsafeMetadata]);
+
   const notices = useMemo<Notice[]>(() => buildNotices({
     steps,
     reviews,
@@ -158,8 +165,10 @@ function useNotifyDigest(includeReviews: boolean) {
     reminders: store?.reminders ?? [],
     prayerTimes,
     prayerCityName: prayerCity.name,
+    todayTasks,
+    dailyPlanAt: store?.dailyPlan?.on === false ? "23:59" : store?.dailyPlan?.at ?? "08:00",
     now: new Date(),
-  }), [steps, reviews, announcements, store?.reminders, prayerTimes, prayerCity.name]);
+  }), [steps, reviews, announcements, store?.reminders, prayerTimes, prayerCity.name, todayTasks, store?.dailyPlan]);
 
   const seen = store?.seen ?? {};
   const unread = useMemo(() => unreadOf(notices, seen), [notices, seen]);
@@ -310,7 +319,7 @@ function PrayerCard({
   );
 }
 
-function TodayPlanCard() {
+function TodayPlanCard({ store, save }: { store: StoredNotify | null; save: (next: StoredNotify) => Promise<void> }) {
   const { user, isLoaded } = useUser();
   const [saving, setSaving] = useState(false);
   const plan = useMemo(() => (isLoaded ? readPlan(user?.unsafeMetadata) : null), [isLoaded, user?.unsafeMetadata]);
@@ -324,6 +333,11 @@ function TodayPlanCard() {
     [plan, today, states],
   );
   const progress = dayProgress(tasks);
+  const daily = store?.dailyPlan ?? { on: true, at: "08:00" };
+  const setDaily = useCallback(async (patch: { on?: boolean; at?: string }) => {
+    if (!store) return;
+    await save({ ...store, dailyPlan: { ...daily, ...patch } });
+  }, [store, save, daily]);
 
   const toggle = useCallback(async (taskId: string, done: boolean) => {
     const current = user?.unsafeMetadata ?? {};
@@ -343,6 +357,27 @@ function TodayPlanCard() {
   return (
     <section className="nt-card" aria-labelledby="nt-today-title" data-testid="card-today-tasks">
       <div className="nt-card-head"><span className="nt-card-mark"><Target size={16}/></span><div><h2 id="nt-today-title">مطلوب منك النهاردة</h2><p>مهام صغيرة من خطتك السنوية — علّم اللي خلّصته.</p></div></div>
+      <div className="nt-daily-row">
+        <label htmlFor="nt-daily-at">تذكير مهام اليوم</label>
+        <input
+          id="nt-daily-at"
+          type="time"
+          className="nt-daily-time"
+          value={daily.at}
+          disabled={!daily.on}
+          onChange={event => void setDaily({ at: event.target.value || "08:00" })}
+          data-testid="input-daily-plan-time"
+        />
+        <button
+          type="button"
+          className={`nt-daily-switch ${daily.on ? "is-on" : ""}`}
+          onClick={() => void setDaily({ on: !daily.on })}
+          aria-pressed={daily.on}
+          data-testid="button-toggle-daily-plan"
+        >
+          {daily.on ? "شغال" : "مقفول"}
+        </button>
+      </div>
       {tasks.length === 0 ? (
         <p className="nt-muted">مفيش مهام لسه — ابدأ من خطتك السنوية وأنا هجهّزلك مهام كل يوم.</p>
       ) : (
@@ -474,7 +509,7 @@ export function NotificationsPage() {
 
         <aside className="nt-side">
           <RemindersCard store={store} save={save}/>
-          <TodayPlanCard/>
+          <TodayPlanCard store={store} save={save}/>
           <PrayerCard store={store} save={save} times={prayerTimes} state={prayerState} city={prayerCity}/>
           <PushCard city={prayerCity}/>
         </aside>

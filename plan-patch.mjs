@@ -28,6 +28,10 @@ const serverRoutes = path.join(root, "artifacts/api-server/src/routes");
 fs.mkdirSync(serverLib, { recursive: true });
 fs.mkdirSync(serverRoutes, { recursive: true });
 fs.copyFileSync(path.join(here, "plan-2027/notify/notify-push.server.ts"), path.join(serverLib, "notify-push.ts"));
+// مهام اليوم محتاجة نفس ملفات الخطة في السيرفر كمان (السيرفر بيبعت تذكير ٨ الصبح).
+for (const file of ["plan-model.ts", "plan-template-2027.ts", "daily-tasks.ts"]) {
+  fs.copyFileSync(path.join(here, "plan-2027", file), path.join(serverLib, file));
+}
 fs.copyFileSync(path.join(here, "plan-2027/notify/notify-push.route.ts"), path.join(serverRoutes, "notify-push.ts"));
 
 const appPath = path.join(srcDir, "App.tsx");

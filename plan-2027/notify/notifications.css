@@ -108,3 +108,9 @@
 .nt-today-list li.is-done b { text-decoration:line-through; opacity:.65; }
 .nt-today-check { display:grid; flex:0 0 22px; width:22px; height:22px; place-items:center; border:1px solid var(--nt-line,#dce5df); border-radius:7px; color:#fff; background:transparent; cursor:pointer; }
 .nt-today-list li.is-done .nt-today-check { border-color:var(--nt-teal,#3b706b); background:var(--nt-teal,#3b706b); }
+
+/* تذكير مهام اليوم — وقت قابل للتغيير */
+.nt-daily-row { display:flex; align-items:center; gap:8px; margin:0 0 10px; color:var(--nt-muted,#607275); font-size:11px; }
+.nt-daily-time { padding:5px 8px; border:1px solid var(--nt-line,#dce5df); border-radius:9px; color:var(--nt-ink,#203239); background:var(--nt-paper,#fffefa); font-family:inherit; font-size:11px; }
+.nt-daily-switch { padding:5px 10px; border:1px solid var(--nt-line,#dce5df); border-radius:9px; color:var(--nt-muted,#607275); background:transparent; font-family:inherit; font-size:10.5px; font-weight:700; cursor:pointer; }
+.nt-daily-switch.is-on { border-color:color-mix(in srgb,var(--nt-teal,#3b706b) 45%,var(--nt-line,#dce5df)); color:var(--nt-teal,#3b706b); background:color-mix(in srgb,var(--nt-teal,#3b706b) 10%,transparent); }

@@ -5,6 +5,7 @@
 import webpush from "web-push";
 import { clerkClient } from "@clerk/express";
 import { pushKeys, validPushEndpoint } from "./roadmap-push";
+import { tasksOfDay, type TaskStates } from "./daily-tasks";
 import { logger } from "./logger";
 
 export type PushSubscriptionRecord = {
@@ -117,6 +118,10 @@ export function duePushes(input: {
   sent: Record<string, string>;
   reminders: { id: string; text: string; at: string; repeat?: string; preset?: string; prayer?: string; doneAt?: string }[];
   planSteps: PlanStep[];
+  /** مهام النهاردة من الخطة السنوية (١–٣ مهام). */
+  todayTasks?: { id: string; text: string; done: boolean }[];
+  /** وقت تذكير مهام اليوم — افتراضي ٨ الصبح. */
+  dailyPlanAt?: string;
   times: { fajr: string; dhuhr: string; asr: string; maghrib: string; isha: string } | null;
   cityName: string;
 }): DuePush[] {
@@ -154,16 +159,17 @@ export function duePushes(input: {
     out.push({ key, title: `تذكير: ${reminder.text}`, body: `الساعة ${storedClock}`, url: "/notifications", tag: `reminder-${reminder.id}` });
   }
 
-  const dueSteps = input.planSteps.filter(step => !step.done && step.due && step.due.slice(0, 10) <= day);
-  const planKey = `plan:${day}`;
-  if (dueSteps.length > 0 && minutes >= 8 * 60 && minutes < 8 * 60 + 30 && fresh(planKey)) {
-    const overdue = dueSteps.filter(step => (step.due ?? "").slice(0, 10) < day).length;
+  // مهام النهاردة: تذكير واحد بس في اليوم، وبس لو فيه مهام لسه مفتوحة.
+  const openTasks = (input.todayTasks ?? []).filter(task => !task.done);
+  const planKey = `tasks:${day}`;
+  const dailyAt = minutesOf(input.dailyPlanAt ?? "08:00");
+  if (openTasks.length > 0 && Number.isFinite(dailyAt) && minutes >= dailyAt && minutes - dailyAt <= 45 && fresh(planKey)) {
     out.push({
       key: planKey,
-      title: `مطلوب منك النهاردة: ${dueSteps.length} خطوة`,
-      body: overdue > 0 ? `منهم ${overdue} فات معادهم. افتح خطتك.` : "افتح خطتك السنوية تبدأ فيهم.",
-      url: "/plan",
-      tag: "plan-today",
+      title: `مهام النهاردة: ${openTasks.length}`,
+      body: openTasks.map(task => task.text).join(" · ").slice(0, 180),
+      url: "/notifications",
+      tag: "tasks-today",
     });
   }
 
@@ -239,7 +245,11 @@ export async function deliverDuePushes(now = new Date(), limit = 40) {
       if (!push.subscription) continue;
       users += 1;
       const unsafe = (user.unsafeMetadata ?? {}) as Record<string, unknown>;
-      const notify = (unsafe.notify ?? {}) as { reminders?: unknown[]; prayers?: { on?: boolean; cityId?: string } };
+      const notify = (unsafe.notify ?? {}) as { reminders?: unknown[]; prayers?: { on?: boolean; cityId?: string }; dailyPlan?: { on?: boolean; at?: string } };
+      const plan = (unsafe.annualPlan ?? {}) as { templateId?: string; year?: number; taskStates?: TaskStates };
+      const todayTasks = plan.templateId
+        ? tasksOfDay(plan.templateId, plan.year ?? 2027, cairoNow(now).day, plan.taskStates).map(task => ({ id: task.id, text: task.text, done: task.done }))
+        : [];
       const city = PUSH_CITIES.find(item => item.id === (push.cityId ?? notify.prayers?.cityId)) ?? PUSH_CITIES[0];
       const times = notify.prayers?.on === false ? null : await prayerTimesFor(city, cairoNow(now).day);
       const due = duePushes({
@@ -247,6 +257,8 @@ export async function deliverDuePushes(now = new Date(), limit = 40) {
         sent: push.sent ?? {},
         reminders: Array.isArray(notify.reminders) ? (notify.reminders as Parameters<typeof duePushes>[0]["reminders"]) : [],
         planSteps: planStepsOf(unsafe.annualPlan),
+        todayTasks,
+        dailyPlanAt: notify.dailyPlan?.on === false ? undefined : notify.dailyPlan?.at ?? "08:00",
         times,
         cityName: city.name,
       });

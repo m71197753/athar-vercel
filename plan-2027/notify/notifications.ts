@@ -33,6 +33,8 @@ export type StoredNotify = {
   seen?: Record<string, string>;
   reminders?: Reminder[];
   prayers?: { on: boolean; cityId: string };
+  /** تذكير مهام اليوم: افتراضي ٨ الصبح، وقابل للتغيير أو القفل. */
+  dailyPlan?: { on: boolean; at: string };
   browser?: { on: boolean };
 };
 
@@ -74,6 +76,9 @@ export function readNotify(meta: unknown): StoredNotify {
     })),
     prayers: value.prayers && typeof value.prayers === "object"
       ? { on: !!value.prayers.on, cityId: typeof value.prayers.cityId === "string" ? value.prayers.cityId : "manzala" }
+      : undefined,
+    dailyPlan: value.dailyPlan && typeof value.dailyPlan === "object"
+      ? { on: value.dailyPlan.on !== false, at: /^\d{2}:\d{2}$/.test(String(value.dailyPlan.at)) ? String(value.dailyPlan.at) : "08:00" }
       : undefined,
     browser: value.browser && typeof value.browser === "object" ? { on: !!value.browser.on } : undefined,
   };
@@ -124,6 +129,9 @@ export type NotifyInput = {
   reminders: Reminder[];
   prayerTimes?: PrayerTimes | null;
   prayerCityName?: string;
+  /** مهام النهاردة من الخطة — بتغذّي إشعار «مهام النهاردة». */
+  todayTasks?: { id: string; text: string; done: boolean }[];
+  dailyPlanAt?: string;
   now: Date;
 };
 
@@ -277,6 +285,24 @@ export function buildNotices(input: NotifyInput): Notice[] {
       body: `${formatDay(reminder.at)} · ${formatClock(due.toISOString())}`,
       href: "/notifications",
       at: due.toISOString(),
+      priority: 1,
+    });
+  }
+
+  // مهام النهاردة: إشعار واحد بس في اليوم، وبس لو فيه مهام لسه مفتوحة.
+  const openTasks = (input.todayTasks ?? []).filter(task => !task.done);
+  const dailyAt = input.dailyPlanAt ?? "08:00";
+  const nowMinutes = input.now.getHours() * 60 + input.now.getMinutes();
+  const atMinutes = Number(dailyAt.slice(0, 2)) * 60 + Number(dailyAt.slice(3, 5));
+  if (openTasks.length > 0 && nowMinutes >= atMinutes) {
+    notices.push({
+      id: `tasks:${today}`,
+      kind: "plan",
+      tone: "today",
+      title: `مهام النهاردة: ${openTasks.length}`,
+      body: openTasks.slice(0, 2).map(task => task.text).join(" · "),
+      href: "/notifications",
+      at: input.now.toISOString(),
       priority: 1,
     });
   }

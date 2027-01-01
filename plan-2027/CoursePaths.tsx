@@ -35,19 +35,21 @@ export function CoursePaths({ states, onToggle }: Props) {
               {course.episodes.map(episode => {
                 const done = !!states?.[episode.id]?.doneAt;
                 return (
-                  <li key={episode.id} className={done ? "is-done" : ""}>
-                    <button
-                      type="button"
-                      className="ap-course-check"
-                      onClick={() => onToggle(episode.id, !done)}
-                      aria-pressed={done}
-                      aria-label={`تعليم الحلقة ${episode.n}`}
-                      data-testid={`button-course-${episode.id}`}
-                    >
-                      {done ? <Check size={13}/> : null}
-                    </button>
-                    <span className="ap-course-num">{arDigits(episode.n)}</span>
-                    <b>{episode.title}</b>
+                  <li key={episode.id} className={`ap-ep ${done ? "is-done" : ""}`}>
+                    <div className="ap-ep-top">
+                      <span className="ap-ep-num">{arDigits(episode.n)}</span>
+                      <button
+                        type="button"
+                        className="ap-course-check"
+                        onClick={() => onToggle(episode.id, !done)}
+                        aria-pressed={done}
+                        aria-label={`تعليم الحلقة ${episode.n}`}
+                        data-testid={`button-course-${episode.id}`}
+                      >
+                        {done ? <Check size={13}/> : null}
+                      </button>
+                    </div>
+                    <b className="ap-ep-title">{episode.title}</b>
                     <a href={episode.url} target="_blank" rel="noreferrer" className="ap-course-link">
                       افتح الحلقة <ExternalLink size={12}/>
                     </a>

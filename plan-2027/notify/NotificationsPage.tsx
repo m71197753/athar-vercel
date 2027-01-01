@@ -423,6 +423,24 @@ function PushCard({ city }: { city: PrayerCity }) {
     setStatus(await disablePush());
     setBusy(false);
   };
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ sent: boolean; message: string } | null>(null);
+  const testPush = async () => {
+    setTesting(true);
+    setTestResult(null);
+    const result = await sendTestPush();
+    setTestResult({
+      sent: result.sent,
+      message: result.sent
+        ? "اتبعت — المفروض توصلك خلال ثواني."
+        : result.reason === "no-subscription"
+          ? "مفيش اشتراك محفوظ على حسابك — دوس «فعّل إشعارات الموبايل» تاني."
+          : result.reason === "expired"
+            ? "الاشتراك القديم انتهى — فعّل الإشعارات من جديد."
+            : "مقدرتش أبعت دلوقتي، جرّب تاني بعد شوية.",
+    });
+    setTesting(false);
+  };
 
   return (
     <section className="nt-card" aria-labelledby="nt-push-title">
@@ -433,7 +451,13 @@ function PushCard({ city }: { city: PrayerCity }) {
       {status === "on" && (
         <>
           <p className="nt-ok-text"><Check size={14}/> الإشعارات مفعّلة على الجهاز ده ({city.name}).</p>
-          <button type="button" className="nt-secondary" onClick={turnOff} disabled={busy} data-testid="button-disable-push">إيقاف الإشعارات على الجهاز ده</button>
+          <div className="nt-push-actions">
+            <button type="button" className="nt-primary" onClick={testPush} disabled={busy || testing} data-testid="button-test-push">
+              {testing ? <LoaderCircle size={15} className="nt-spin"/> : <BellRing size={15}/>} ابعتلي تنبيه تجريبي
+            </button>
+            <button type="button" className="nt-secondary" onClick={turnOff} disabled={busy} data-testid="button-disable-push">إيقاف الإشعارات على الجهاز ده</button>
+          </div>
+          {testResult && <p className={testResult.sent ? "nt-ok-text" : "nt-muted nt-error-text"}>{testResult.message}</p>}
         </>
       )}
       {(status === "off" || status === "error") && (

@@ -219,6 +219,35 @@ export async function subscribeUser(userId: string, subscription: unknown, cityI
   return { cityId: city.id };
 }
 
+/** تنبيه تجريبي للمستخدم نفسه — للتأكد إن الإشعارات بتوصله فعلاً على جهازه. */
+export async function sendTestPush(userId: string) {
+  const user = await clerkClient.users.getUser(userId);
+  const push = readPushMeta(user.privateMetadata);
+  if (!push.subscription) return { sent: false, reason: "no-subscription" as const };
+  const keys = pushKeys();
+  try {
+    await webpush.sendNotification(push.subscription as webpush.PushSubscription, JSON.stringify({
+      title: "تجربة من أثَر",
+      body: "لو وصلك التنبيه ده، إشعاراتك شغالة تمام.",
+      url: "/notifications",
+      tag: "test-push",
+    }), {
+      vapidDetails: { ...keys, subject: push.subscription.origin ?? "https://athar-edu.vercel.app" },
+      TTL: 600,
+      timeout: 8000,
+    });
+    return { sent: true, reason: "ok" as const };
+  } catch (error) {
+    const status = (error as { statusCode?: number }).statusCode;
+    if (status === 404 || status === 410) {
+      await unsubscribeUser(userId).catch(() => undefined);
+      return { sent: false, reason: "expired" as const };
+    }
+    logger.warn({ userId, status }, "Test push failed");
+    return { sent: false, reason: "failed" as const };
+  }
+}
+
 export async function unsubscribeUser(userId: string) {
   const user = await clerkClient.users.getUser(userId);
   const existing = user.privateMetadata as Record<string, unknown>;

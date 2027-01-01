@@ -117,3 +117,5 @@
 .nt-daily-time { padding:5px 8px; border:1px solid var(--nt-line,#dce5df); border-radius:9px; color:var(--nt-ink,#203239); background:var(--nt-paper,#fffefa); font-family:inherit; font-size:11px; }
 .nt-daily-switch { padding:5px 10px; border:1px solid var(--nt-line,#dce5df); border-radius:9px; color:var(--nt-muted,#607275); background:transparent; font-family:inherit; font-size:10.5px; font-weight:700; cursor:pointer; }
 .nt-daily-switch.is-on { border-color:color-mix(in srgb,var(--nt-teal,#3b706b) 45%,var(--nt-line,#dce5df)); color:var(--nt-teal,#3b706b); background:color-mix(in srgb,var(--nt-teal,#3b706b) 10%,transparent); }
+
+.nt-push-actions { display:flex; flex-wrap:wrap; gap:8px; }

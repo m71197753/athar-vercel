@@ -73,3 +73,14 @@ export async function disablePush(): Promise<PushStatus> {
     return "error";
   }
 }
+
+/** تنبيه تجريبي للمستخدم نفسه عشان يتأكد إن الإشعارات بتوصله. */
+export async function sendTestPush(): Promise<{ sent: boolean; reason: string }> {
+  try {
+    const response = await fetch(`${basePath}/api/push/test`, { method: "POST", credentials: "include" });
+    const body = (await response.json().catch(() => ({}))) as { sent?: boolean; reason?: string };
+    return { sent: !!body.sent, reason: body.reason ?? (response.ok ? "ok" : "failed") };
+  } catch {
+    return { sent: false, reason: "failed" };
+  }
+}

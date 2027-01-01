@@ -176,7 +176,14 @@ export function TaskPage() {
     );
   }
 
-  const steps = requiredFor(resolved.title);
+  const steps = resolved.kind === "episode"
+    ? [
+        "اتفرج على الحلقة للآخر من غير ما تفتح حاجة تانية جنبها.",
+        "طبّق اللي فيها على ملف إكسل فاضي قبل ما تقفل الحلقة.",
+        "اكتب سطرين: أهم حاجة اتعلمتها، وحاجة واحدة هتستخدمها في شغلك.",
+        "علّم الحلقة «خلصت» عشان نسبة المسار تتحرك.",
+      ]
+    : requiredFor(resolved.title);
 
   return (
     <main className="annual-plan" dir="rtl">

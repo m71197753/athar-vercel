@@ -428,9 +428,17 @@ function PushCard({ city }: { city: PrayerCity }) {
     return () => { alive = false; };
   }, [supported]);
 
+  const [detail, setDetail] = useState<string | null>(null);
   const turnOn = async () => {
     setBusy(true);
-    setStatus(await enablePush(city.id));
+    setDetail(null);
+    // سقف كلي: مهما حصل، الزرار مش يفضل بيلف.
+    const guard = new Promise<{ status: PushStatus; detail?: string }>(resolve =>
+      setTimeout(() => resolve({ status: "error", detail: "العملية خدت وقت طويل من غير رد. اعمل ريفريش وجرب تاني." }), 45_000),
+    );
+    const result = await Promise.race([enablePush(city.id), guard]);
+    setStatus(result.status);
+    setDetail(result.detail ?? null);
     setBusy(false);
   };
   const turnOff = async () => {
@@ -481,9 +489,10 @@ function PushCard({ city }: { city: PrayerCity }) {
       )}
       {(status === "off" || status === "error") && (
         <button type="button" className="nt-primary" onClick={turnOn} disabled={busy} data-testid="button-enable-push">
-          {busy ? <LoaderCircle size={15} className="nt-spin"/> : <BellRing size={15}/>} فعّل إشعارات الموبايل
+          {busy ? <LoaderCircle size={15} className="nt-spin"/> : <BellRing size={15}/>} {busy ? "بنجهّز الإشعارات…" : "فعّل إشعارات الموبايل"}
         </button>
       )}
+      {detail && <p className="nt-muted nt-error-text" data-testid="text-push-detail">{detail}</p>}
       <p className="nt-source">مجاني بالكامل، ومن غير أي خدمة مدفوعة.</p>
     </section>
   );

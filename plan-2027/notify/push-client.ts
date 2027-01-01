@@ -14,6 +14,16 @@ export function pushSupported() {
   return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
 
+/** أي خطوة بتاخد وقت أكتر من المسموح بترجع خطأ بدل ما تسيب الزرار بيلف. */
+function withTimeout<T>(work: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(label)), ms)),
+  ]);
+}
+
+export type EnableResult = { status: PushStatus; detail?: string };
+
 function keyToBytes(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
   const normalized = (base64 + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -34,20 +44,32 @@ export async function currentPushStatus(): Promise<PushStatus> {
   }
 }
 
-export async function enablePush(cityId: string): Promise<PushStatus> {
-  if (!pushSupported()) return "unsupported";
+export async function enablePush(cityId: string): Promise<EnableResult> {
+  if (!pushSupported()) return { status: "unsupported", detail: "المتصفح ده مش بيدعم إشعارات الموبايل." };
   try {
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") return permission === "denied" ? "denied" : "off";
-    const keyResponse = await fetch(`${basePath}/api/push/key`);
-    if (!keyResponse.ok) return "error";
+    // ١) إذن المتصفح — لو نافذة السماح اتقفلت من غير رد، الوعد ده ممكن يفضل معلّق للأبد.
+    const permission = await withTimeout(Notification.requestPermission(), 20_000, "permission").catch(error => {
+      throw new Error(error instanceof Error && error.message === "permission" ? "permission-waiting" : "permission");
+    });
+    if (permission !== "granted") {
+      return permission === "denied"
+        ? { status: "denied", detail: "المتصفح رافض الإشعارات للموقع ده. فعّلها من إعدادات الموقع (القفل جنب العنوان ← الإشعارات ← السماح) وجرب تاني." }
+        : { status: "off", detail: "لسه مفيش إذن — دوس «السماح» في النافذة اللي بتظهر من المتصفح." };
+    }
+
+    // ٢) المفتاح العام
+    const keyResponse = await withTimeout(fetch(`${basePath}/api/push/key`), 12_000, "key").catch(() => null);
+    if (!keyResponse || !keyResponse.ok) return { status: "error", detail: "مقدرتش أجيب مفتاح الإشعارات من السيرفر. جرّب تاني." };
     const { key } = (await keyResponse.json()) as { key?: string };
-    if (!key) return "error";
-    const registration = await registerAppWorker();
+    if (!key) return { status: "error", detail: "السيرفر رجّع مفتاح فاضي — الإشعارات مش متظبطة عليه." };
+
+    // ٣) خدمة العمل
+    const registration = await withTimeout(registerAppWorker(), 25_000, "worker").catch(() => null);
+    if (!registration) return { status: "error", detail: "خدمة الإشعارات مش اشتغلت. اعمل ريفريش للصفحة وجرب تاني." };
+
+    // ٤) الاشتراك
     const wanted = keyToBytes(key);
     let existing = await registration.pushManager.getSubscription();
-    // لو الاشتراك القديم اتعمل بمفتاح تاني (المفاتيح اتغيرت على السيرفر)،
-    // لازم نلغي القديم ونعمل واحد جديد بالمفتاح الحالي، وإلا الإرسال بيترفض بـ403.
     if (existing) {
       const used = existing.options?.applicationServerKey ? new Uint8Array(existing.options.applicationServerKey as ArrayBuffer) : null;
       const same = used && used.length === wanted.length && used.every((byte, index) => byte === wanted[index]);
@@ -56,19 +78,27 @@ export async function enablePush(cityId: string): Promise<PushStatus> {
         existing = null;
       }
     }
-    const subscription = existing ?? await registration.pushManager.subscribe({
+    const subscription = existing ?? await withTimeout(registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: wanted,
-    });
-    const saved = await fetch(`${basePath}/api/push/subscribe`, {
+    }), 25_000, "subscribe").catch(() => null);
+    if (!subscription) return { status: "error", detail: "المتصفح مش عايز يسجّل اشتراك إشعارات. اقفل النافذة اللي ظهرت (أو نافذة السماح) واعمل ريفريش وجرب تاني." };
+
+    // ٥) رفع الاشتراك للسيرفر
+    const saved = await withTimeout(fetch(`${basePath}/api/push/subscribe`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
       body: JSON.stringify({ subscription: subscription.toJSON(), cityId }),
-    });
-    return saved.ok ? "on" : "error";
-  } catch {
-    return "error";
+    }), 15_000, "save").catch(() => null);
+    if (!saved || !saved.ok) return { status: "error", detail: "الاشتراك اتكوّن بس ماقدرتش أحفظه في حسابك. جرّب تاني." };
+    return { status: "on" };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "permission-waiting") {
+      return { status: "off", detail: "المتصفح مستني ردك على نافذة السماح — دوس «السماح» (أو اقفل النافذة وأعد المحاولة)." };
+    }
+    return { status: "error", detail: "حصلت مشكلة وانا بفعّل الإشعارات. جرّب تاني بعد ريفريش." };
   }
 }
 

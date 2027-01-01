@@ -12,7 +12,7 @@ import {
   useGetPlatformAccess, useGetPlatformContent,
 } from "@workspace/api-client-react";
 import { PLAN_META_KEY, buildAreas, localToday as planToday, readPlan } from "../plan/plan-model";
-import { dayProgress, tasksOfDay } from "../plan/daily-tasks";
+import { dayProgress, tasksOfDay, type TaskStates } from "../plan/daily-tasks";
 import { currentPushStatus, disablePush, enablePush, pushSupported, type PushStatus } from "./push-client";
 import {
   PRAYER_CITIES, PRAYER_LABELS, WEEKDAYS, arDigits, buildNotices, emptyNotify, fetchPrayerTimes,
@@ -315,21 +315,26 @@ function TodayPlanCard() {
   const [saving, setSaving] = useState(false);
   const plan = useMemo(() => (isLoaded ? readPlan(user?.unsafeMetadata) : null), [isLoaded, user?.unsafeMetadata]);
   const today = planToday();
+  // حالة المهام محليًا عشان التعليم يظهر على طول، وبعدها بتتزامن مع اللي في الحساب.
+  const [localStates, setLocalStates] = useState<TaskStates | null>(null);
+  useEffect(() => { setLocalStates(plan?.taskStates ?? null); }, [plan?.taskStates]);
+  const states = localStates ?? plan?.taskStates;
   const tasks = useMemo(
-    () => (plan ? tasksOfDay(plan.templateId, plan.year, today, plan.taskStates) : []),
-    [plan, today],
+    () => (plan ? tasksOfDay(plan.templateId, plan.year, today, states) : []),
+    [plan, today, states],
   );
   const progress = dayProgress(tasks);
 
   const toggle = useCallback(async (taskId: string, done: boolean) => {
     const current = user?.unsafeMetadata ?? {};
     const stored = readPlan(current);
-    const states = { ...(stored.taskStates ?? {}) };
-    if (done) states[taskId] = { doneAt: new Date().toISOString() };
-    else delete states[taskId];
+    const next = { ...(stored.taskStates ?? {}) };
+    if (done) next[taskId] = { doneAt: new Date().toISOString() };
+    else delete next[taskId];
+    setLocalStates(next);
     setSaving(true);
     try {
-      await user?.update({ unsafeMetadata: { ...current, [PLAN_META_KEY]: { ...stored, taskStates: states, updatedAt: new Date().toISOString() } } });
+      await user?.update({ unsafeMetadata: { ...current, [PLAN_META_KEY]: { ...stored, taskStates: next, updatedAt: new Date().toISOString() } } });
     } finally {
       setSaving(false);
     }

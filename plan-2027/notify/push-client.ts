@@ -44,10 +44,21 @@ export async function enablePush(cityId: string): Promise<PushStatus> {
     const { key } = (await keyResponse.json()) as { key?: string };
     if (!key) return "error";
     const registration = await registerAppWorker();
-    const existing = await registration.pushManager.getSubscription();
+    const wanted = keyToBytes(key);
+    let existing = await registration.pushManager.getSubscription();
+    // لو الاشتراك القديم اتعمل بمفتاح تاني (المفاتيح اتغيرت على السيرفر)،
+    // لازم نلغي القديم ونعمل واحد جديد بالمفتاح الحالي، وإلا الإرسال بيترفض بـ403.
+    if (existing) {
+      const used = existing.options?.applicationServerKey ? new Uint8Array(existing.options.applicationServerKey as ArrayBuffer) : null;
+      const same = used && used.length === wanted.length && used.every((byte, index) => byte === wanted[index]);
+      if (!same) {
+        await existing.unsubscribe().catch(() => undefined);
+        existing = null;
+      }
+    }
     const subscription = existing ?? await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: keyToBytes(key),
+      applicationServerKey: wanted,
     });
     const saved = await fetch(`${basePath}/api/push/subscribe`, {
       method: "POST",
@@ -75,12 +86,16 @@ export async function disablePush(): Promise<PushStatus> {
 }
 
 /** تنبيه تجريبي للمستخدم نفسه عشان يتأكد إن الإشعارات بتوصله. */
-export async function sendTestPush(): Promise<{ sent: boolean; reason: string }> {
+export async function sendTestPush(): Promise<{ sent: boolean; reason: string; status?: number }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const response = await fetch(`${basePath}/api/push/test`, { method: "POST", credentials: "include" });
-    const body = (await response.json().catch(() => ({}))) as { sent?: boolean; reason?: string };
-    return { sent: !!body.sent, reason: body.reason ?? (response.ok ? "ok" : "failed") };
+    const response = await fetch(`${basePath}/api/push/test`, { method: "POST", credentials: "include", signal: controller.signal });
+    const body = (await response.json().catch(() => ({}))) as { sent?: boolean; reason?: string; status?: number };
+    return { sent: !!body.sent, reason: body.reason ?? (response.ok ? "ok" : "failed"), status: body.status };
   } catch {
-    return { sent: false, reason: "failed" };
+    return { sent: false, reason: "timeout" };
+  } finally {
+    clearTimeout(timer);
   }
 }

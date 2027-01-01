@@ -33,11 +33,14 @@ router.post("/push/subscribe", requireAuth, async (req, res) => {
 
 router.post("/push/test", requireAuth, async (_req, res) => {
   noStore(res);
+  // أي تعليق في Clerk أو web-push ما يعلّقش الزرار في المتصفح — بنرد دايمًا.
+  const guard = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 10_000));
   try {
-    const result = await sendTestPush(res.locals.userId as string);
+    const result = await Promise.race([sendTestPush(res.locals.userId as string), guard]);
     res.status(result.sent ? 200 : 409).json(result);
-  } catch {
-    res.status(500).json({ sent: false, reason: "failed" });
+  } catch (error) {
+    const timeout = error instanceof Error && error.message === "timeout";
+    res.status(timeout ? 504 : 500).json({ sent: false, reason: timeout ? "timeout" : "failed" });
   }
 });
 

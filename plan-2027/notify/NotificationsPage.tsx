@@ -448,7 +448,11 @@ function PushCard({ city }: { city: PrayerCity }) {
       sent: result.sent,
       message: result.sent
         ? "اتبعت — المفروض توصلك خلال ثواني."
-        : result.reason === "no-subscription"
+        : result.reason === "timeout"
+          ? "مفيش رد من السيرفر في ١٢ ثانية — جرّب تاني، ولو كررها اعملي بلاغ."
+          : result.reason === "keys"
+          ? "مفاتيح الإشعارات مش متطابقة — دوس «إيقاف» وبعدين «فعّل» تاني."
+          : result.reason === "no-subscription"
           ? "مفيش اشتراك محفوظ على حسابك — دوس «فعّل إشعارات الموبايل» تاني."
           : result.reason === "expired"
             ? "الاشتراك القديم انتهى — فعّل الإشعارات من جديد."

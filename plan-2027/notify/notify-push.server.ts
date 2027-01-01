@@ -241,10 +241,10 @@ export async function sendTestPush(userId: string) {
     const status = (error as { statusCode?: number }).statusCode;
     if (status === 404 || status === 410) {
       await unsubscribeUser(userId).catch(() => undefined);
-      return { sent: false, reason: "expired" as const };
+      return { sent: false, reason: "expired" as const, status };
     }
     logger.warn({ userId, status }, "Test push failed");
-    return { sent: false, reason: "failed" as const };
+    return { sent: false, reason: status === 401 || status === 403 ? "keys" as const : "failed" as const, status };
   }
 }
 

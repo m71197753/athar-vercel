@@ -21,7 +21,7 @@ export type PrayerKey = (typeof PRAYER_SLOTS)[number]["key"];
 export const PRAYER_COUNT = PRAYER_SLOTS.length;
 export const arDigitsSafe = (value: number | string) => String(value).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[Number(d)] ?? d);
 
-export const PRAYER_AREA_ID = "area-worship";
+export const PRAYER_AREA_ID = "worship";
 export const PRAYER_AREA_TITLE = "العبادات";
 export const PRAYER_AREA_GOAL = "أحافظ على الصلوات الستة كل يوم، والالتزام اليومي هو اللي بيحرّك نسبة المجال.";
 export const prayerStepId = (key: PrayerKey) => `worship-${key}`;

@@ -100,3 +100,11 @@
   .nt-prayer-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(prefers-reduced-motion:reduce) { .notify *, .notify *::before, .notify *::after, .nt-bell, .nt-bell * { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; } }
+
+/* مهام النهاردة — تعليم لكل مهمة */
+.nt-today-progress { display:flex; align-items:center; gap:10px; margin:0 0 9px; color:var(--nt-muted,#607275); font-size:11px; }
+.nt-today-bar { flex:1; height:6px; border-radius:99px; background:color-mix(in srgb,var(--nt-line,#dce5df) 70%,transparent); overflow:hidden; }
+.nt-today-bar i { display:block; height:100%; border-radius:99px; background:var(--nt-teal,#3b706b); transition:width .2s; }
+.nt-today-list li.is-done b { text-decoration:line-through; opacity:.65; }
+.nt-today-check { display:grid; flex:0 0 22px; width:22px; height:22px; place-items:center; border:1px solid var(--nt-line,#dce5df); border-radius:7px; color:#fff; background:transparent; cursor:pointer; }
+.nt-today-list li.is-done .nt-today-check { border-color:var(--nt-teal,#3b706b); background:var(--nt-teal,#3b706b); }

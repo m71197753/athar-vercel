@@ -1,6 +1,6 @@
 // خطة محمد الإمام لعام ٢٠٢٧ — ٦٤ خطوة في ٨ مجالات، منقولة حرفيًا من ملفه (شيت «الخطوات» و«المجالات»).
 // تُستخدم كقالب جاهز داخل قسم «خطتي السنوية»؛ حالة كل خطوة (تحقق/ملاحظة/تاريخ) تُحفظ في حساب المستخدم.
-export type PlanTemplateStep = { id: string; text: string; due?: string };
+export type PlanTemplateStep = { id: string; text: string; due?: string; /** أول يوم تظهر فيه المهمة لو النص بيحدد فترة (زي آخر ٦ أسابيع قبل الامتحانات). */ from?: string };
 export type PlanTemplateArea = { id: string; title: string; goal: string; steps: PlanTemplateStep[] };
 export type PlanTemplate = { id: string; title: string; year: number; description: string; areas: PlanTemplateArea[] };
 
@@ -29,7 +29,7 @@ export const PLAN_2027_TEMPLATE: PlanTemplate = {
       goal: 'أن أتخرج في ٢٠٢٧ بمشروع تخرج يعمل فعلاً، وبمعدل جيد على الأقل.',
       steps: [
         { id: 'achievement-1', text: 'أخصص ١٠ ساعات أسبوعيًا لمشروع التخرج من أول الترم.' },
-        { id: 'achievement-2', text: 'أذاكر ٣ ساعات يوميًا في آخر ٦ أسابيع قبل الامتحانات (فبراير ومايو).' },
+        { id: 'achievement-2', text: 'أذاكر ٣ ساعات يوميًا في آخر ٦ أسابيع قبل الامتحانات (فبراير ومايو).', from: '2027-01-15' },
         { id: 'achievement-3', text: 'أحضر ٩٠٪ من المحاضرات، وأسلّم كل واجب في موعده.' },
         { id: 'achievement-4', text: 'أختبر المشروع مع ١٠ طلبة حقيقيين، وأسجّل ملاحظاتهم قبل التسليم.' },
         { id: 'achievement-5', text: 'أسلّم نسخة كاملة للمشرف قبل أول مايو، وأعدّل على ملاحظاته قبل ٢٠ مايو.', due: '2027-05-01' },

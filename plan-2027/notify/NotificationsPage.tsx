@@ -11,7 +11,8 @@ import {
   getListModuleSubmissionsQueryOptions,
   useGetPlatformAccess, useGetPlatformContent,
 } from "@workspace/api-client-react";
-import { buildAreas, localToday as planToday, readPlan } from "../plan/plan-model";
+import { PLAN_META_KEY, buildAreas, localToday as planToday, readPlan } from "../plan/plan-model";
+import { dayProgress, tasksOfDay } from "../plan/daily-tasks";
 import { currentPushStatus, disablePush, enablePush, pushSupported, type PushStatus } from "./push-client";
 import {
   PRAYER_CITIES, PRAYER_LABELS, WEEKDAYS, arDigits, buildNotices, emptyNotify, fetchPrayerTimes,
@@ -311,29 +312,50 @@ function PrayerCard({
 
 function TodayPlanCard() {
   const { user, isLoaded } = useUser();
-  const items = useMemo(() => {
-    if (!isLoaded) return [];
-    const plan = readPlan(user?.unsafeMetadata);
-    const today = planToday();
-    return buildAreas(plan).flatMap(area => area.steps
-      .filter(step => !step.done && step.due && step.due.slice(0, 10) <= today)
-      .map(step => ({ id: step.id, text: step.text, due: step.due as string, area: area.title })));
-  }, [isLoaded, user?.unsafeMetadata]);
+  const [saving, setSaving] = useState(false);
+  const plan = useMemo(() => (isLoaded ? readPlan(user?.unsafeMetadata) : null), [isLoaded, user?.unsafeMetadata]);
+  const today = planToday();
+  const tasks = useMemo(
+    () => (plan ? tasksOfDay(plan.templateId, plan.year, today, plan.taskStates) : []),
+    [plan, today],
+  );
+  const progress = dayProgress(tasks);
+
+  const toggle = useCallback(async (taskId: string, done: boolean) => {
+    const current = user?.unsafeMetadata ?? {};
+    const stored = readPlan(current);
+    const states = { ...(stored.taskStates ?? {}) };
+    if (done) states[taskId] = { doneAt: new Date().toISOString() };
+    else delete states[taskId];
+    setSaving(true);
+    try {
+      await user?.update({ unsafeMetadata: { ...current, [PLAN_META_KEY]: { ...stored, taskStates: states, updatedAt: new Date().toISOString() } } });
+    } finally {
+      setSaving(false);
+    }
+  }, [user]);
+
   return (
-    <section className="nt-card" aria-labelledby="nt-today-title">
-      <div className="nt-card-head"><span className="nt-card-mark"><Target size={16}/></span><div><h2 id="nt-today-title">مطلوب منك النهاردة</h2><p>من خطتك السنوية — اللي فات واللي مستحق النهاردة.</p></div></div>
-      {items.length === 0 ? (
-        <p className="nt-muted">مفيش خطوات مستحقة النهاردة. خد نفسك وابدأ خطوة صغيرة من خطتك.</p>
+    <section className="nt-card" aria-labelledby="nt-today-title" data-testid="card-today-tasks">
+      <div className="nt-card-head"><span className="nt-card-mark"><Target size={16}/></span><div><h2 id="nt-today-title">مطلوب منك النهاردة</h2><p>مهام صغيرة من خطتك السنوية — علّم اللي خلّصته.</p></div></div>
+      {tasks.length === 0 ? (
+        <p className="nt-muted">مفيش مهام لسه — ابدأ من خطتك السنوية وأنا هجهّزلك مهام كل يوم.</p>
       ) : (
-        <ul className="nt-today-list">
-          {items.slice(0, 6).map(item => (
-            <li key={item.id}>
-              <span className="nt-today-area">{item.area}</span>
-              <b>{item.text}</b>
-              <small>{formatDay(item.due)}</small>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="nt-today-progress"><span>النهاردة: {arDigits(progress.done)} من {arDigits(progress.total)}</span><div className="nt-today-bar"><i style={{ width: `${progress.pct}%` }}/></div></div>
+          <ul className="nt-today-list">
+            {tasks.map(item => (
+              <li key={item.id} className={item.done ? "is-done" : ""}>
+                <button type="button" className="nt-today-check" onClick={() => void toggle(item.id, !item.done)} disabled={saving} aria-pressed={item.done} data-testid={`button-today-task-${item.id}`}>
+                  {item.done ? <Check size={13}/> : null}
+                </button>
+                <span className="nt-today-area">{item.area}</span>
+                <b>{item.text}</b>
+                {item.due && <small>{formatDay(item.due)}</small>}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <Link href="/plan" className="nt-link">افتح خطتي السنوية <ChevronLeft size={14}/></Link>
     </section>

@@ -1,4 +1,4 @@
-import { Check, ExternalLink, GraduationCap } from "lucide-react";
+import { Check, CircleDot, ExternalLink, GraduationCap } from "lucide-react";
 import { COURSES, courseProgress, type CourseStates } from "./courses";
 import { arDigits } from "./plan-model";
 
@@ -9,10 +9,10 @@ import { arDigits } from "./plan-model";
 
 type Props = {
   states: CourseStates | undefined;
-  onToggle: (episodeId: string, done: boolean) => void;
+  onCycle: (episodeId: string) => void;
 };
 
-export function CoursePaths({ states, onToggle }: Props) {
+export function CoursePaths({ states, onCycle }: Props) {
   return (
     <section className="ap-courses" aria-label="مسارات الكورسات" data-testid="plan-courses">
       {COURSES.map(course => {
@@ -27,26 +27,29 @@ export function CoursePaths({ states, onToggle }: Props) {
               </div>
               <div className="ap-course-pct">
                 <b>{arDigits(progress.done)} من {arDigits(progress.total)}</b>
-                <small>{arDigits(progress.pct)}٪</small>
+                <small>{arDigits(progress.pct)}٪{progress.doing ? ` · ${arDigits(progress.doing)} بدأت` : ""}</small>
               </div>
             </header>
             <div className="ap-course-bar"><i style={{ width: `${progress.pct}%` }}/></div>
             <ul className="ap-course-list">
               {course.episodes.map(episode => {
-                const done = !!states?.[episode.id]?.doneAt;
+                const state = states?.[episode.id];
+                const done = !!state?.doneAt;
+                const doing = !done && !!state?.startedAt;
                 return (
-                  <li key={episode.id} className={`ap-ep ${done ? "is-done" : ""}`}>
+                  <li key={episode.id} className={`ap-ep ${done ? "is-done" : ""} ${doing ? "is-doing" : ""}`}>
                     <div className="ap-ep-top">
                       <span className="ap-ep-num">{arDigits(episode.n)}</span>
                       <button
                         type="button"
                         className="ap-course-check"
-                        onClick={() => onToggle(episode.id, !done)}
-                        aria-pressed={done}
-                        aria-label={`تعليم الحلقة ${episode.n}`}
+                        onClick={() => onCycle(episode.id)}
+                        data-status={done ? "done" : doing ? "doing" : "todo"}
+                        aria-label={`حالة الحلقة ${episode.n}`}
+                        title={done ? "خلصت" : doing ? "بدأت" : "لسه ما بدأتش"}
                         data-testid={`button-course-${episode.id}`}
                       >
-                        {done ? <Check size={13}/> : null}
+                        {done ? <Check size={13}/> : doing ? <CircleDot size={13}/> : null}
                       </button>
                     </div>
                     <b className="ap-ep-title">{episode.title}</b>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useUser } from "@clerk/react";
 import {
-  CalendarCheck, Check, ChevronDown, CircleCheck, Clock3, LoaderCircle,
+  CalendarCheck, Check, ChevronDown, CircleCheck, CircleDot, Clock3, LoaderCircle,
   Plus, RotateCcw, Sparkles, Target, Trash2, X,
 } from "lucide-react";
 import { PLAN_2027_TEMPLATE, PLAN_TEMPLATES } from "./plan-template-2027";
@@ -14,7 +14,7 @@ import {
 } from "./prayer-model";
 import {
   PLAN_MAX_BYTES, PLAN_META_KEY, arDigits, buildAreas, countOf, daysUntil, emptyPlan,
-  formatDue, localToday, pad, readPlan, templateOf,
+  formatDue, localToday, nextStatus, pad, readPlan, statusOf, templateOf,
   type StoredPlan, type ViewArea, type ViewStep,
 } from "./plan-model";
 import "./annual-plan.css";
@@ -63,14 +63,23 @@ function StepRow({
     setDraftDue(step.due ?? "");
   }, [step.note, step.due, open]);
   return (
-    <div className={`ap-step ${step.done ? "is-done" : ""} ${overdue ? "is-overdue" : ""}`} data-testid={`plan-step-${step.id}`}>
-      <button type="button" className="ap-step-check" role="checkbox" aria-checked={step.done} aria-label={step.done ? "إلغاء التحقق" : "تمت الخطوة"} onClick={onToggle} data-testid={`button-plan-toggle-${step.id}`}>
-        {step.done ? <CircleCheck size={19}/> : <span className="ap-step-box"/>}
+    <div className={`ap-step ${step.done ? "is-done" : ""} ${step.status === "doing" ? "is-doing" : ""} ${overdue ? "is-overdue" : ""}`} data-testid={`plan-step-${step.id}`}>
+      <button
+        type="button"
+        className="ap-step-check"
+        aria-label={step.status === "done" ? "خلّصتها — دوس ترجّعها لسه ما بدأتش" : step.status === "doing" ? "بدأت — دوس تخلّصها" : "لسه ما بدأتش — دوس تقول بدأت"}
+        title={step.status === "done" ? "خلصت" : step.status === "doing" ? "بدأت" : "لسه ما بدأتش"}
+        onClick={onToggle}
+        data-testid={`button-plan-toggle-${step.id}`}
+        data-status={step.status}
+      >
+        {step.status === "done" ? <CircleCheck size={19}/> : step.status === "doing" ? <CircleDot size={19}/> : <span className="ap-step-box"/>}
       </button>
       <div className="ap-step-body">
         <p className="ap-step-text">{step.text}</p>
         <div className="ap-step-meta">
           {step.due && <span className={`ap-chip ${overdue ? "ap-chip-late" : soon ? "ap-chip-soon" : ""}`}><Clock3 size={12}/>{formatDue(step.due)}{overdue ? " · فات تاريخها" : soon ? " · قريب" : ""}</span>}
+          {step.status === "doing" && <span className="ap-chip ap-chip-doing"><CircleDot size={12}/>بدأت فيها</span>}
           {step.done && step.doneAt && <span className="ap-chip ap-chip-done"><Check size={12}/>تمت في {formatDue(step.doneAt)}</span>}
           {step.note && !open && <span className="ap-chip ap-chip-note">{step.note.slice(0, 34)}{step.note.length > 34 ? "…" : ""}</span>}
         </div>
@@ -111,7 +120,7 @@ function AreaCard({
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
   const [due, setDue] = useState("");
-  const { done, total, pct } = countOf(area.steps);
+  const { done, doing, total, pct } = countOf(area.steps);
   const submit = () => {
     const value = text.trim();
     if (!value) return;
@@ -129,7 +138,7 @@ function AreaCard({
             <b>{area.title}</b>
             {area.goal && <small>{area.goal}</small>}
           </span>
-          <span className="ap-area-score"><b>{arDigits(pct)}٪</b><small>{arDigits(done)} من {arDigits(total)}</small></span>
+          <span className="ap-area-score"><b>{arDigits(pct)}٪</b><small>{arDigits(done)} من {arDigits(total)}{doing > 0 ? ` · ${arDigits(doing)} بدأت` : ""}</small></span>
           <ChevronDown size={17} className="ap-area-chevron"/>
         </button>
         <div className="ap-bar"><span style={{ width: `${pct}%` }}/></div>
@@ -266,11 +275,16 @@ export function AnnualPlanPage() {
       return;
     }
     update(current => {
-    const state = { ...(current.steps ?? {}) };
-    const previous = state[stepId] ?? {};
-    const done = !previous.done;
-    state[stepId] = { ...previous, done, doneAt: done ? localToday() : undefined };
-    return { ...current, steps: state };
+      const state = { ...(current.steps ?? {}) };
+      const previous = state[stepId] ?? {};
+      const status = nextStatus(statusOf(previous));
+      state[stepId] = {
+        ...previous,
+        done: status === "done",
+        doneAt: status === "done" ? localToday() : undefined,
+        startedAt: status === "todo" ? undefined : previous.startedAt ?? new Date().toISOString(),
+      };
+      return { ...current, steps: state };
     });
   };
 
@@ -283,10 +297,15 @@ export function AnnualPlanPage() {
   const setPrayerOn = (on: boolean) => update(current => ({ ...current, prayer: { ...(current.prayer ?? {}), on } }));
 
   // تعليم حلقة كورس: بيتخزن في الخطة، ونسبة المسار بتتحرك فورًا.
-  const toggleEpisode = (episodeId: string, done: boolean) => update(current => {
+  const cycleEpisode = (episodeId: string) => update(current => {
     const courses = { ...(current.courses ?? {}) };
-    if (done) courses[episodeId] = { doneAt: new Date().toISOString() };
-    else delete courses[episodeId];
+    const previous = courses[episodeId] ?? {};
+    const status = nextStatus(statusOf(previous));
+    if (status === "todo") delete courses[episodeId];
+    else courses[episodeId] = {
+      doneAt: status === "done" ? new Date().toISOString() : undefined,
+      startedAt: status === "doing" ? new Date().toISOString() : previous.startedAt,
+    };
     return { ...current, courses };
   });
 
@@ -399,7 +418,7 @@ export function AnnualPlanPage() {
         </section>
       )}
 
-      {plan.templateId && <CoursePaths states={courseStates} onToggle={toggleEpisode}/>}
+      {plan.templateId && <CoursePaths states={courseStates} onCycle={cycleEpisode}/>}
 
       {overall.total > 0 && (
         <section className="ap-areas" aria-label="مجالات الخطة">

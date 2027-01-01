@@ -205,3 +205,12 @@
 .ap-course-link { display:inline-flex; align-items:center; gap:4px; color:var(--ap-teal); font-size:10.5px; text-decoration:none; white-space:nowrap; }
 @media (max-width:640px){ .ap-course-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .ap-course-link:hover { text-decoration:underline; }
+
+/* ثلاث حالات: ما بدأش / بدأ / خلص */
+.ap-step.is-doing { background:color-mix(in srgb,var(--ap-gold) 7%,transparent); }
+.ap-step.is-doing .ap-step-check { color:var(--ap-gold); border-color:color-mix(in srgb,var(--ap-gold) 55%,var(--ap-line)); }
+.ap-chip-doing { color:var(--ap-gold); background:color-mix(in srgb,var(--ap-gold) 14%,var(--ap-paper)); }
+.ap-ep.is-doing { border-color:color-mix(in srgb,var(--ap-gold) 45%,var(--ap-line)); background:color-mix(in srgb,var(--ap-gold) 8%,var(--ap-paper)); }
+.ap-ep.is-doing .ap-ep-num { color:#fff; background:var(--ap-gold); }
+.ap-ep.is-doing .ap-course-check { border-color:var(--ap-gold); color:var(--ap-gold); }
+.ap-course-check[data-status="doing"] { border-color:var(--ap-gold); color:var(--ap-gold); }

@@ -51,10 +51,11 @@ export const EXCEL_COURSE: Course = {
 
 export const COURSES: Course[] = [EXCEL_COURSE];
 
-export type CourseStates = Record<string, { doneAt?: string }>;
+export type CourseStates = Record<string, { doneAt?: string; startedAt?: string }>;
 
 export function courseProgress(states: CourseStates | undefined, course: Course = EXCEL_COURSE) {
   const done = course.episodes.filter(episode => !!states?.[episode.id]?.doneAt).length;
+  const doing = course.episodes.filter(episode => !!states?.[episode.id]?.startedAt && !states?.[episode.id]?.doneAt).length;
   const total = course.episodes.length;
-  return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+  return { done, doing, total, pct: total ? Math.round((done / total) * 100) : 0 };
 }

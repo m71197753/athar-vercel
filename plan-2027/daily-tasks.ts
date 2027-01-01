@@ -27,9 +27,11 @@ export type TaskSlot = {
   source: string;
   due?: string;
   done: boolean;
+  status: "todo" | "doing" | "done";
   doneAt?: string;
+  startedAt?: string;
 };
-export type TaskStates = Record<string, { doneAt?: string }>;
+export type TaskStates = Record<string, { doneAt?: string; startedAt?: string }>;
 
 const DAY = 86_400_000;
 const MAX_PER_DAY = 3;
@@ -171,7 +173,9 @@ export function tasksOfDay(
         source: plan.step.text,
         due: plan.step.due,
         done: !!state(id)?.doneAt,
+        status: !state(id)?.doneAt ? (state(id)?.startedAt ? "doing" : "todo") : "done",
         doneAt: state(id)?.doneAt,
+        startedAt: state(id)?.startedAt,
       });
       continue;
     }
@@ -188,7 +192,9 @@ export function tasksOfDay(
         source: plan.step.text,
         due: plan.step.due,
         done: !!state(id)?.doneAt,
+        status: !state(id)?.doneAt ? (state(id)?.startedAt ? "doing" : "todo") : "done",
         doneAt: state(id)?.doneAt,
+        startedAt: state(id)?.startedAt,
       });
     });
   }
@@ -201,7 +207,8 @@ export function tasksOfDay(
 
 export function dayProgress(slots: TaskSlot[]) {
   const done = slots.filter(slot => slot.done).length;
-  return { done, total: slots.length, pct: slots.length ? Math.round((done / slots.length) * 100) : 0 };
+  const doing = slots.filter(slot => slot.status === "doing").length;
+  return { done, doing, total: slots.length, pct: slots.length ? Math.round((done / slots.length) * 100) : 0 };
 }
 
 export function hasOpenTasks(slots: TaskSlot[]) {

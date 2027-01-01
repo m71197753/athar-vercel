@@ -3,7 +3,7 @@ import { useUser } from "@clerk/react";
 import { Link } from "wouter";
 import { useQueries } from "@tanstack/react-query";
 import {
-  Bell, BellRing, CalendarDays, Check, ChevronLeft, CircleCheck, Clock3,
+  Bell, BellRing, CalendarDays, Check, ChevronLeft, CircleCheck, CircleDot, Clock3,
   LoaderCircle, Megaphone, Plus, Target, Trash2,
 } from "lucide-react";
 import {
@@ -339,12 +339,17 @@ function TodayPlanCard({ store, save }: { store: StoredNotify | null; save: (nex
     await save({ ...store, dailyPlan: { ...daily, ...patch } });
   }, [store, save, daily]);
 
-  const toggle = useCallback(async (taskId: string, done: boolean) => {
+  const cycle = useCallback(async (taskId: string, status: "todo" | "doing" | "done") => {
     const current = user?.unsafeMetadata ?? {};
     const stored = readPlan(current);
     const next = { ...(stored.taskStates ?? {}) };
-    if (done) next[taskId] = { doneAt: new Date().toISOString() };
-    else delete next[taskId];
+    const previous = next[taskId] ?? {};
+    const target = status === "todo" ? "doing" : status === "doing" ? "done" : "todo";
+    if (target === "todo") delete next[taskId];
+    else next[taskId] = {
+      doneAt: target === "done" ? new Date().toISOString() : undefined,
+      startedAt: target === "doing" ? new Date().toISOString() : previous.startedAt,
+    };
     setLocalStates(next);
     setSaving(true);
     try {
@@ -382,12 +387,20 @@ function TodayPlanCard({ store, save }: { store: StoredNotify | null; save: (nex
         <p className="nt-muted">مفيش مهام لسه — ابدأ من خطتك السنوية وأنا هجهّزلك مهام كل يوم.</p>
       ) : (
         <>
-          <div className="nt-today-progress"><span>النهاردة: {arDigits(progress.done)} من {arDigits(progress.total)}</span><div className="nt-today-bar"><i style={{ width: `${progress.pct}%` }}/></div></div>
+          <div className="nt-today-progress"><span>النهاردة: {arDigits(progress.done)} من {arDigits(progress.total)}{progress.doing ? ` · ${arDigits(progress.doing)} بدأت` : ""}</span><div className="nt-today-bar"><i style={{ width: `${progress.pct}%` }}/></div></div>
           <ul className="nt-today-list">
             {tasks.map(item => (
-              <li key={item.id} className={item.done ? "is-done" : ""}>
-                <button type="button" className="nt-today-check" onClick={() => void toggle(item.id, !item.done)} disabled={saving} aria-pressed={item.done} data-testid={`button-today-task-${item.id}`}>
-                  {item.done ? <Check size={13}/> : null}
+              <li key={item.id} className={`${item.done ? "is-done" : ""} ${item.status === "doing" ? "is-doing" : ""}`}>
+                <button
+                  type="button"
+                  className="nt-today-check"
+                  onClick={() => void cycle(item.id, item.status)}
+                  disabled={saving}
+                  data-status={item.status}
+                  title={item.done ? "خلصت" : item.status === "doing" ? "بدأت" : "لسه ما بدأتش"}
+                  data-testid={`button-today-task-${item.id}`}
+                >
+                  {item.done ? <Check size={13}/> : item.status === "doing" ? <CircleDot size={13}/> : null}
                 </button>
                 <span className="nt-today-area">{item.area}</span>
                 <b>{item.text}</b>

@@ -9,7 +9,20 @@ export const PLAN_META_KEY = "annualPlan";
 export const PLAN_MAX_BYTES = 4000;
 const NOTE_LIMIT = 240;
 
-export type StepState = { done?: boolean; doneAt?: string; note?: string; due?: string };
+export type StepState = { done?: boolean; doneAt?: string; startedAt?: string; note?: string; due?: string };
+/** حالة أي عنصر ليه ٣ مراحل: ما بدأش / بدأ / خلص. */
+export type TaskStatus = "todo" | "doing" | "done";
+
+export function statusOf(state: { done?: boolean; doneAt?: string; startedAt?: string } | undefined): TaskStatus {
+  if (!state) return "todo";
+  if (state.done || state.doneAt) return "done";
+  return state.startedAt ? "doing" : "todo";
+}
+
+/** الدوسة بتنقل: ما بدأش → بدأ → خلص → ما بدأش. */
+export function nextStatus(status: TaskStatus): TaskStatus {
+  return status === "todo" ? "doing" : status === "doing" ? "done" : "todo";
+}
 export type ExtraStep = { id: string; areaId: string; text: string; due?: string };
 export type CustomArea = { id: string; title: string; goal?: string };
 
@@ -31,7 +44,7 @@ export type StoredPlan = {
   updatedAt?: string;
 };
 
-export type ViewStep = { id: string; text: string; due?: string; done: boolean; doneAt?: string; note?: string; custom: boolean };
+export type ViewStep = { id: string; text: string; due?: string; done: boolean; status: TaskStatus; doneAt?: string; startedAt?: string; note?: string; custom: boolean };
 export type ViewArea = { id: string; title: string; goal?: string; steps: ViewStep[]; custom: boolean };
 type Status = "idle" | "saving" | "saved" | "error" | "too-big";
 
@@ -107,7 +120,9 @@ export function buildAreas(plan: StoredPlan): ViewArea[] {
           text: step.text,
           due: state[step.id]?.due ?? step.due,
           done: !!state[step.id]?.done,
+          status: statusOf(state[step.id]),
           doneAt: state[step.id]?.doneAt,
+          startedAt: state[step.id]?.startedAt,
           note: state[step.id]?.note,
           custom: false,
         }));
@@ -126,7 +141,9 @@ export function buildAreas(plan: StoredPlan): ViewArea[] {
       text: step.text,
       due: stored?.due ?? step.due,
       done: !!stored?.done,
+      status: statusOf(stored),
       doneAt: stored?.doneAt,
+      startedAt: stored?.startedAt,
       note: stored?.note,
       custom: true,
     });
@@ -136,6 +153,7 @@ export function buildAreas(plan: StoredPlan): ViewArea[] {
 
 export function countOf(steps: ViewStep[]) {
   const done = steps.filter(step => step.done).length;
+  const doing = steps.filter(step => step.status === "doing").length;
   const total = steps.length;
-  return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+  return { done, doing, total, pct: total ? Math.round((done / total) * 100) : 0 };
 }

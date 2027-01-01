@@ -119,3 +119,5 @@
 .nt-daily-switch.is-on { border-color:color-mix(in srgb,var(--nt-teal,#3b706b) 45%,var(--nt-line,#dce5df)); color:var(--nt-teal,#3b706b); background:color-mix(in srgb,var(--nt-teal,#3b706b) 10%,transparent); }
 
 .nt-push-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.nt-today-list li.is-doing .nt-today-check { border-color:#b8873b; color:#b8873b; }
+.nt-today-list li.is-doing { background:color-mix(in srgb,#b8873b 7%,transparent); }

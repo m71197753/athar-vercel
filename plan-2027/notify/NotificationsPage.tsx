@@ -403,7 +403,7 @@ function TodayPlanCard({ store, save }: { store: StoredNotify | null; save: (nex
                   {item.done ? <Check size={13}/> : item.status === "doing" ? <CircleDot size={13}/> : null}
                 </button>
                 <span className="nt-today-area">{item.area}</span>
-                <Link href={`/plan?step=${encodeURIComponent(item.stepId)}`} className="nt-today-link" data-testid={`link-today-task-${item.id}`}>
+                <Link href={`/task/day/${encodeURIComponent(item.id)}`} className="nt-today-link" data-testid={`link-today-task-${item.id}`}>
                   <b>{item.text}</b>
                 </Link>
                 {item.due && <small>{formatDay(item.due)}</small>}

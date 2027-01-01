@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "wouter";
 import { useUser } from "@clerk/react";
 import {
   CalendarCheck, Check, ChevronDown, CircleCheck, CircleDot, Clock3, LoaderCircle,
@@ -54,6 +55,8 @@ function StepRow({
   focused?: boolean;
 }) {
   const [open, setOpen] = useState(!!focused);
+  const [, navigate] = useLocation();
+  const goToTask = (id: string) => navigate(`/task/step/${encodeURIComponent(id)}`);
   const rowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!focused) return;
@@ -78,12 +81,11 @@ function StepRow({
       ref={rowRef}
       className={`ap-card-step ${step.done ? "is-done" : ""} ${step.status === "doing" ? "is-doing" : ""} ${overdue ? "is-overdue" : ""} ${focused ? "is-focused" : ""} ${open ? "is-open" : ""}`}
       data-testid={`plan-step-${step.id}`}
-      onClick={() => setOpen(value => !value)}
-      role="button"
+      onClick={() => goToTask(step.id)}
+      role="link"
       tabIndex={0}
-      onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpen(value => !value); } }}
-      aria-expanded={open}
-      aria-label={`${step.text} — دوس تفتح تفاصيلها`}
+      onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); goToTask(step.id); } }}
+      aria-label={`${step.text} — دوس تفتح صفحة المهمة`}
     >
       <div className="ap-card-top">
         <span className="ap-card-num">{arDigits(index)}</span>

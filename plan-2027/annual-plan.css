@@ -241,3 +241,23 @@ a.ap-ep-title:hover { color:var(--ap-teal); text-decoration:underline; }
 .ap-card-delete { position:absolute; inset-inline-start:8px; bottom:6px; opacity:.6; }
 .ap-card-step .ap-note-editor { margin-top:4px; }
 @media (max-width:640px){ .ap-steps { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* صفحة المهمة */
+.ap-task-hero { margin-bottom:13px; }
+.ap-task-block { margin-top:13px; padding:clamp(14px,2.4vw,20px); border:1px solid var(--ap-line); border-radius:18px; background:var(--ap-paper); }
+.ap-task-block h2 { margin:0 0 10px; font-size:15px; }
+.ap-task-required { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+.ap-task-required li { display:flex; align-items:flex-start; gap:9px; padding:9px 11px; border:1px solid var(--ap-line); border-radius:12px; background:color-mix(in srgb,var(--ap-line) 16%,transparent); }
+.ap-task-required li span { display:grid; flex:0 0 22px; width:22px; height:22px; place-items:center; border-radius:7px; color:var(--ap-teal); background:var(--ap-soft); font-size:10.5px; font-weight:800; }
+.ap-task-required li p { margin:0; font-size:12px; line-height:1.85; }
+.ap-task-link { display:inline-flex; align-items:center; gap:6px; margin-top:11px; text-decoration:none; }
+.ap-task-status { display:flex; flex-wrap:wrap; gap:8px; }
+.ap-task-status button { display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border:1px solid var(--ap-line); border-radius:11px; color:var(--ap-muted); background:var(--ap-paper); font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.ap-task-status button.is-active { color:var(--ap-ink); border-color:color-mix(in srgb,var(--ap-teal) 45%,var(--ap-line)); background:var(--ap-soft); }
+.ap-task-status button.is-active.is-doing { color:var(--ap-gold); border-color:color-mix(in srgb,var(--ap-gold) 50%,var(--ap-line)); background:color-mix(in srgb,var(--ap-gold) 12%,var(--ap-paper)); }
+.ap-task-status button.is-active.is-done { color:#fff; background:var(--ap-teal); border-color:var(--ap-teal); }
+.ap-task-saved { display:flex; align-items:center; gap:6px; margin:10px 0 0; color:var(--ap-muted); font-size:11px; }
+.ap-task-error { color:var(--ap-danger); }
+.ap-task-foot { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:15px; }
+.ap-task-hint { display:inline-flex; align-items:center; gap:5px; color:var(--ap-muted); font-size:10.5px; }
+.ap-task-foot .ap-secondary { display:inline-flex; align-items:center; gap:6px; text-decoration:none; }

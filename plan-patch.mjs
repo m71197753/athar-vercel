@@ -19,7 +19,7 @@ const copy = (folder, files, target) => {
   for (const file of files) fs.copyFileSync(path.join(here, folder, file), path.join(dir, file));
 };
 
-copy("plan-2027", ["AnnualPlanPage.tsx", "annual-plan.css", "plan-template-2027.ts", "plan-model.ts", "PrayerTracker.tsx", "prayer-model.ts", "daily-tasks.ts", "CoursePaths.tsx", "courses.ts"], "plan");
+copy("plan-2027", ["AnnualPlanPage.tsx", "annual-plan.css", "plan-template-2027.ts", "plan-model.ts", "PrayerTracker.tsx", "prayer-model.ts", "daily-tasks.ts", "CoursePaths.tsx", "courses.ts", "TaskPage.tsx"], "plan");
 copy("plan-2027/notify", ["NotificationsPage.tsx", "notifications.ts", "notifications.css", "push-client.ts"], "notify");
 
 // سيرفر إشعارات الموبايل: مكتبة الإرسال + مسار /api/push/*
@@ -49,7 +49,8 @@ edit(
   "const GraduatesPage = lazy(() => import('./graduates/GraduatesPage').then(module => ({ default: module.GraduatesPage })));\n"
   + "const AnnualPlanPage = lazy(() => import('./plan/AnnualPlanPage'));\n"
   + "const NotificationsPage = lazy(() => import('./notify/NotificationsPage'));\n"
-  + "const NotificationBell = lazy(() => import('./notify/NotificationsPage').then(module => ({ default: module.NotificationBell })));",
+  + "const NotificationBell = lazy(() => import('./notify/NotificationsPage').then(module => ({ default: module.NotificationBell })));\n"
+  + "const TaskPage = lazy(() => import('./plan/TaskPage').then(module => ({ default: module.TaskPage })));",
   "lazy imports",
 );
 
@@ -70,7 +71,7 @@ edit(
 // 4) عناوين الصفحات في شريط المسار.
 edit(
   "    '/assistant': 'المساعد',",
-  "    '/assistant': 'المساعد',\n    '/plan': 'خطتي السنوية',\n    '/notifications': 'إشعاراتي',",
+  "    '/assistant': 'المساعد',\n    '/plan': 'خطتي السنوية',\n    '/task': 'المهمة',\n    '/notifications': 'إشعاراتي',",
   "route titles",
 );
 
@@ -84,7 +85,7 @@ edit(
 // 6) المسارات.
 edit(
   '      <Route path="/roadmap"><Protected><RoadmapPage/></Protected></Route>',
-  '      <Route path="/roadmap"><Protected><RoadmapPage/></Protected></Route>\n      <Route path="/plan"><Protected><AnnualPlanPage/></Protected></Route>',
+  '      <Route path="/roadmap"><Protected><RoadmapPage/></Protected></Route>\n      <Route path="/plan"><Protected><AnnualPlanPage/></Protected></Route>\n      <Route path="/task/:kind/:id"><Protected><TaskPage/></Protected></Route>',
   "plan route",
 );
 edit(

@@ -219,3 +219,25 @@
 .ap-step.is-focused { border-color:var(--ap-teal); box-shadow:0 0 0 3px color-mix(in srgb,var(--ap-teal) 22%,transparent); }
 a.ap-ep-title { color:inherit; text-decoration:none; }
 a.ap-ep-title:hover { color:var(--ap-teal); text-decoration:underline; }
+
+/* خطوات الخطة كبطاقات (نفس شكل كروت حلقات الإكسل) */
+.ap-steps { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:8px; padding:0 12px 12px; align-items:start; }
+.ap-card-step { position:relative; display:grid; gap:6px; align-content:start; padding:10px 11px 9px; border:1px solid var(--ap-line); border-radius:14px; background:var(--ap-paper); cursor:pointer; transition:border-color .15s,background .15s; }
+.ap-card-step:hover { border-color:color-mix(in srgb,var(--ap-teal) 40%,var(--ap-line)); }
+.ap-card-step.is-open { grid-column:1/-1; cursor:default; border-color:color-mix(in srgb,var(--ap-teal) 45%,var(--ap-line)); }
+.ap-card-step.is-done { border-color:color-mix(in srgb,var(--ap-teal) 45%,var(--ap-line)); background:color-mix(in srgb,var(--ap-soft) 55%,var(--ap-paper)); }
+.ap-card-step.is-doing { border-color:color-mix(in srgb,var(--ap-gold) 45%,var(--ap-line)); background:color-mix(in srgb,var(--ap-gold) 8%,var(--ap-paper)); }
+.ap-card-step.is-overdue:not(.is-done) { border-color:color-mix(in srgb,var(--ap-danger) 35%,var(--ap-line)); }
+.ap-card-step.is-done .ap-step-text { text-decoration:line-through; opacity:.72; }
+.ap-card-top { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.ap-card-num { display:grid; width:24px; height:24px; place-items:center; border-radius:8px; color:var(--ap-teal); background:var(--ap-soft); font-size:11px; font-weight:800; }
+.ap-card-step.is-done .ap-card-num { color:#fff; background:var(--ap-teal); }
+.ap-card-step.is-doing .ap-card-num { color:#fff; background:var(--ap-gold); }
+.ap-card-step .ap-step-check { flex:0 0 22px; width:22px; height:22px; margin:0; border:1px solid var(--ap-line); border-radius:7px; }
+.ap-card-step .ap-step-check[data-status="done"] { border-color:var(--ap-teal); background:var(--ap-teal); color:#fff; }
+.ap-card-step .ap-step-check[data-status="doing"] { border-color:var(--ap-gold); color:var(--ap-gold); }
+.ap-card-step .ap-step-text { font-size:11.5px; line-height:1.8; font-weight:600; }
+.ap-card-step.is-open .ap-step-text { font-size:12.5px; }
+.ap-card-delete { position:absolute; inset-inline-start:8px; bottom:6px; opacity:.6; }
+.ap-card-step .ap-note-editor { margin-top:4px; }
+@media (max-width:640px){ .ap-steps { grid-template-columns:repeat(2,minmax(0,1fr)); } }

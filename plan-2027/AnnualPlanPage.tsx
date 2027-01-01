@@ -43,10 +43,11 @@ function StatusLine({ status }: { status: Status }) {
 }
 
 function StepRow({
-  step, today, onToggle, onSave, onDelete, focused,
+  step, today, onToggle, onSave, onDelete, focused, index,
 }: {
   step: ViewStep;
   today: string;
+  index: number;
   onToggle: () => void;
   onSave: (detail: { note: string; due: string }) => void;
   onDelete?: () => void;
@@ -73,18 +74,31 @@ function StepRow({
     setDraftDue(step.due ?? "");
   }, [step.note, step.due, open]);
   return (
-    <div ref={rowRef} className={`ap-step ${step.done ? "is-done" : ""} ${step.status === "doing" ? "is-doing" : ""} ${overdue ? "is-overdue" : ""} ${focused ? "is-focused" : ""}`} data-testid={`plan-step-${step.id}`}>
-      <button
-        type="button"
-        className="ap-step-check"
-        aria-label={step.status === "done" ? "خلّصتها — دوس ترجّعها لسه ما بدأتش" : step.status === "doing" ? "بدأت — دوس تخلّصها" : "لسه ما بدأتش — دوس تقول بدأت"}
-        title={step.status === "done" ? "خلصت" : step.status === "doing" ? "بدأت" : "لسه ما بدأتش"}
-        onClick={onToggle}
-        data-testid={`button-plan-toggle-${step.id}`}
-        data-status={step.status}
-      >
-        {step.status === "done" ? <CircleCheck size={19}/> : step.status === "doing" ? <CircleDot size={19}/> : <span className="ap-step-box"/>}
-      </button>
+    <article
+      ref={rowRef}
+      className={`ap-card-step ${step.done ? "is-done" : ""} ${step.status === "doing" ? "is-doing" : ""} ${overdue ? "is-overdue" : ""} ${focused ? "is-focused" : ""} ${open ? "is-open" : ""}`}
+      data-testid={`plan-step-${step.id}`}
+      onClick={() => setOpen(value => !value)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpen(value => !value); } }}
+      aria-expanded={open}
+      aria-label={`${step.text} — دوس تفتح تفاصيلها`}
+    >
+      <div className="ap-card-top">
+        <span className="ap-card-num">{arDigits(index)}</span>
+        <button
+          type="button"
+          className="ap-step-check"
+          aria-label={step.status === "done" ? "خلّصتها — دوس ترجّعها لسه ما بدأتش" : step.status === "doing" ? "بدأت — دوس تخلّصها" : "لسه ما بدأتش — دوس تقول بدأت"}
+          title={step.status === "done" ? "خلصت" : step.status === "doing" ? "بدأت" : "لسه ما بدأتش"}
+          onClick={event => { event.stopPropagation(); onToggle(); }}
+          data-testid={`button-plan-toggle-${step.id}`}
+          data-status={step.status}
+        >
+          {step.status === "done" ? <CircleCheck size={18}/> : step.status === "doing" ? <CircleDot size={18}/> : <span className="ap-step-box"/>}
+        </button>
+      </div>
       <div className="ap-step-body">
         <p className="ap-step-text">{step.text}</p>
         <div className="ap-step-meta">
@@ -107,11 +121,10 @@ function StepRow({
           </div>
         )}
       </div>
-      <div className="ap-step-actions">
-        <button type="button" className="ap-icon" aria-label="إضافة ملاحظة" onClick={() => setOpen(value => !value)} data-testid={`button-plan-note-${step.id}`}><Sparkles size={15}/></button>
-        {onDelete && <button type="button" className="ap-icon ap-icon-danger" aria-label="حذف الخطوة" onClick={onDelete}><Trash2 size={15}/></button>}
-      </div>
-    </div>
+      {onDelete && (
+        <button type="button" className="ap-icon ap-icon-danger ap-card-delete" aria-label="حذف الخطوة" onClick={event => { event.stopPropagation(); onDelete(); }}><Trash2 size={14}/></button>
+      )}
+    </article>
   );
 }
 
@@ -158,10 +171,11 @@ function AreaCard({
       {open && (
         <div className="ap-steps">
           {area.steps.length === 0 && <p className="ap-area-empty">لسه مفيش خطوات في المجال ده. ابدأ بخطوة واحدة صغيرة.</p>}
-          {area.steps.map(step => (
+          {area.steps.map((step, stepIndex) => (
             <StepRow
               key={step.id}
               step={step}
+              index={stepIndex + 1}
               focused={step.id === focusStep}
               today={today}
               onToggle={() => onToggle(step.id)}

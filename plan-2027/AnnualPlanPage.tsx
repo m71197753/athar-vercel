@@ -6,6 +6,8 @@ import {
 } from "lucide-react";
 import { PLAN_2027_TEMPLATE, PLAN_TEMPLATES } from "./plan-template-2027";
 import { PrayerTracker } from "./PrayerTracker";
+import { CoursePaths } from "./CoursePaths";
+import { EXCEL_COURSE, courseProgress } from "./courses";
 import {
   PRAYER_AREA_ID, defaultPrayerSettings, marksOfDay, prayerRate, prayerStepId, setMark,
   type PrayerKey, type PrayerSettings,
@@ -244,13 +246,14 @@ export function AnnualPlanPage() {
   const worshipCount = useMemo(() => areasLive.filter(area => area.id === PRAYER_AREA_ID).reduce((sum, area) => sum + area.steps.length, 0), [areasLive]);
   const normalSteps = useMemo(() => areasLive.filter(area => area.id !== PRAYER_AREA_ID).flatMap(area => area.steps), [areasLive]);
   const prayerRatePct = prayerRate(prayerLog, today, 30);
+  const courseStates = plan?.courses;
+  const courseCount = courseProgress(courseStates, EXCEL_COURSE);
   const overall = useMemo(() => {
     const base = countOf(normalSteps);
-    if (!worshipCount) return base;
-    const done = base.done + Math.round((prayerRatePct / 100) * worshipCount);
-    const total = base.total + worshipCount;
+    const done = base.done + Math.round((prayerRatePct / 100) * worshipCount) + courseCount.done;
+    const total = base.total + worshipCount + courseCount.total;
     return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
-  }, [normalSteps, worshipCount, prayerRatePct]);
+  }, [normalSteps, worshipCount, prayerRatePct, courseCount.done, courseCount.total]);
   const overdueCount = allSteps.filter(step => !step.done && step.due && daysUntil(step.due, today) < 0).length;
   const weekCount = allSteps.filter(step => !step.done && step.due && daysUntil(step.due, today) >= 0 && daysUntil(step.due, today) <= 7).length;
   const template = plan ? templateOf(plan.templateId) : null;
@@ -278,6 +281,14 @@ export function AnnualPlanPage() {
   }));
   const setPrayerCity = (cityId: string) => update(current => ({ ...current, prayer: { ...(current.prayer ?? {}), cityId } }));
   const setPrayerOn = (on: boolean) => update(current => ({ ...current, prayer: { ...(current.prayer ?? {}), on } }));
+
+  // تعليم حلقة كورس: بيتخزن في الخطة، ونسبة المسار بتتحرك فورًا.
+  const toggleEpisode = (episodeId: string, done: boolean) => update(current => {
+    const courses = { ...(current.courses ?? {}) };
+    if (done) courses[episodeId] = { doneAt: new Date().toISOString() };
+    else delete courses[episodeId];
+    return { ...current, courses };
+  });
 
   const setNote = (stepId: string, detail: { note: string; due: string }) => update(current => {
     const state = { ...(current.steps ?? {}) };
@@ -387,6 +398,8 @@ export function AnnualPlanPage() {
           </div>
         </section>
       )}
+
+      {plan.templateId && <CoursePaths states={courseStates} onToggle={toggleEpisode}/>}
 
       {overall.total > 0 && (
         <section className="ap-areas" aria-label="مجالات الخطة">

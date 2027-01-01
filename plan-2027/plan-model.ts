@@ -22,6 +22,8 @@ export type StoredPlan = {
   areas?: CustomArea[];
   extra?: ExtraStep[];
   reviews?: Record<string, string>;
+  /** حلقات مسارات الكورسات اللي خلصت (معرّف الحلقة → وقت التعليم). */
+  courses?: Record<string, { doneAt?: string }>;
   /** مهام اليوم اللي خلصت (معرّف المهمة → وقت التعليم). */
   taskStates?: Record<string, { doneAt?: string }>;
   /** متابعة الصلوات: الإعدادات + السجل المضغوط (حرف لكل يوم). */
@@ -73,6 +75,7 @@ export function readPlan(meta: unknown): StoredPlan {
     areas: Array.isArray(candidate.areas) ? candidate.areas.filter(area => !!area && typeof area.id === "string" && typeof area.title === "string") : [],
     extra: Array.isArray(candidate.extra) ? candidate.extra.filter(step => !!step && typeof step.id === "string" && typeof step.areaId === "string" && typeof step.text === "string") : [],
     reviews: candidate.reviews && typeof candidate.reviews === "object" ? candidate.reviews : {},
+    courses: candidate.courses && typeof candidate.courses === "object" ? candidate.courses : {},
     taskStates: candidate.taskStates && typeof candidate.taskStates === "object" ? candidate.taskStates : {},
     prayer: candidate.prayer && typeof candidate.prayer === "object"
       ? {

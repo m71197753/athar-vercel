@@ -429,6 +429,12 @@ function PushCard({ city }: { city: PrayerCity }) {
   }, [supported]);
 
   const [detail, setDetail] = useState<string | null>(null);
+  const [server, setServer] = useState<ServerPushStatus | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetchServerPushStatus().then(value => { if (alive) setServer(value); });
+    return () => { alive = false; };
+  }, []);
   const turnOn = async () => {
     setBusy(true);
     setDetail(null);
@@ -493,6 +499,14 @@ function PushCard({ city }: { city: PrayerCity }) {
         </button>
       )}
       {detail && <p className="nt-muted nt-error-text" data-testid="text-push-detail">{detail}</p>}
+      {server && (
+        <p className="nt-push-server" data-testid="text-push-server">
+          {server.subscribed
+            ? `على السيرفر: فيه اشتراك محفوظ${server.consentAt ? ` (اتعمل ${formatDay(server.consentAt.slice(0, 10))})` : ""}${server.lastSentAt ? ` · آخر إرسال ${formatDay(server.lastSentAt.slice(0, 10))}` : " · مفيش إرسال لسه"}.`
+            : "على السيرفر: مفيش اشتراك محفوظ لحسابك لسه."}
+          {server.vapidConfigured === false ? " مفاتيح الإشعارات مش متظبطة على السيرفر." : ""}
+        </p>
+      )}
       <p className="nt-source">مجاني بالكامل، ومن غير أي خدمة مدفوعة.</p>
     </section>
   );

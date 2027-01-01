@@ -129,3 +129,27 @@ export async function sendTestPush(): Promise<{ sent: boolean; reason: string; s
     clearTimeout(timer);
   }
 }
+
+export type ServerPushStatus = {
+  subscribed: boolean;
+  endpointHost: string | null;
+  consentAt: string | null;
+  cityId: string | null;
+  sentKeys?: number;
+  lastSentAt?: string | null;
+  vapidConfigured?: boolean;
+};
+
+/** حالة الاشتراك على السيرفر — بتظهر للمستخدم عشان يعرف المشكلة فين بالظبط. */
+export async function fetchServerPushStatus(): Promise<ServerPushStatus | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10_000);
+    const response = await fetch(`${basePath}/api/push/status`, { credentials: "include", signal: controller.signal });
+    clearTimeout(timer);
+    if (!response.ok) return null;
+    return (await response.json()) as ServerPushStatus;
+  } catch {
+    return null;
+  }
+}

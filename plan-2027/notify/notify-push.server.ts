@@ -219,6 +219,23 @@ export async function subscribeUser(userId: string, subscription: unknown, cityI
   return { cityId: city.id };
 }
 
+/** حالة الاشتراك على السيرفر — للتشخيص من غير ما نكشف الاشتراك نفسه. */
+export async function pushStatusOf(userId: string) {
+  const user = await clerkClient.users.getUser(userId);
+  const push = readPushMeta(user.privateMetadata);
+  let endpointHost: string | null = null;
+  try { endpointHost = push.subscription ? new URL(push.subscription.endpoint).host : null; } catch { endpointHost = null; }
+  return {
+    subscribed: !!push.subscription,
+    endpointHost,
+    consentAt: push.consentAt ?? null,
+    cityId: push.cityId ?? null,
+    sentKeys: Object.keys(push.sent ?? {}).length,
+    lastSentAt: Object.values(push.sent ?? {}).sort().pop() ?? null,
+    vapidConfigured: (() => { try { pushKeys(); return true; } catch { return false; } })(),
+  };
+}
+
 /** تنبيه تجريبي للمستخدم نفسه — للتأكد إن الإشعارات بتوصله فعلاً على جهازه. */
 export async function sendTestPush(userId: string) {
   const user = await clerkClient.users.getUser(userId);

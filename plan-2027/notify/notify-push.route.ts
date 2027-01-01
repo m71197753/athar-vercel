@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { requireAuth } from "../middlewares/requireAuth";
 import { pushKeys } from "../lib/roadmap-push";
-import { deliverDuePushes, sendTestPush, subscribeUser, unsubscribeUser } from "../lib/notify-push";
+import { deliverDuePushes, pushStatusOf, sendTestPush, subscribeUser, unsubscribeUser } from "../lib/notify-push";
 
 const router: IRouter = Router();
 
@@ -28,6 +28,15 @@ router.post("/push/subscribe", requireAuth, async (req, res) => {
     res.json({ subscribed: true, cityId: result.cityId });
   } catch (error) {
     res.status(400).json({ error: error instanceof Error ? error.message : "Could not save the subscription" });
+  }
+});
+
+router.get("/push/status", requireAuth, async (_req, res) => {
+  noStore(res);
+  try {
+    res.json(await pushStatusOf(res.locals.userId as string));
+  } catch {
+    res.status(500).json({ subscribed: false, error: "status-failed" });
   }
 });
 

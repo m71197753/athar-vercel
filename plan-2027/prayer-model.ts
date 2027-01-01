@@ -1,4 +1,4 @@
-import { fetchPrayerTimes, PRAYER_CITIES, type PrayerCity } from "./notify/notifications";
+import { fetchPrayerTimes, PRAYER_CITIES, type PrayerCity } from "../notify/notifications";
 
 /*
  * متابعة الصلوات — نظام واحد بيغذّي حاجتين:

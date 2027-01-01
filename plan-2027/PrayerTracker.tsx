@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, LoaderCircle, Moon, Sun } from "lucide-react";
-import { PRAYER_CITIES } from "./notify/notifications";
+import { PRAYER_CITIES } from "../notify/notifications";
 import {
   PRAYER_SLOTS, arDigitsSafe, doneCountOfDay, loadDayPrayers, marksOfDay, monthGrid, prayerRate,
   type PrayerKey, type PrayerLog, type PrayerSettings,

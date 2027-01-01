@@ -214,3 +214,8 @@
 .ap-ep.is-doing .ap-ep-num { color:#fff; background:var(--ap-gold); }
 .ap-ep.is-doing .ap-course-check { border-color:var(--ap-gold); color:var(--ap-gold); }
 .ap-course-check[data-status="doing"] { border-color:var(--ap-gold); color:var(--ap-gold); }
+
+/* الوصول من الإشعارات لخطوة معيّنة */
+.ap-step.is-focused { border-color:var(--ap-teal); box-shadow:0 0 0 3px color-mix(in srgb,var(--ap-teal) 22%,transparent); }
+a.ap-ep-title { color:inherit; text-decoration:none; }
+a.ap-ep-title:hover { color:var(--ap-teal); text-decoration:underline; }

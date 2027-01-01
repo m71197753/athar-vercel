@@ -151,7 +151,7 @@ export function buildNotices(input: NotifyInput): Notice[] {
         tone: "late",
         title: `خطوة فات تاريخها: ${step.text}`,
         body: `كانت مستهدفة ${formatDay(step.due)} · مجال ${step.area}`,
-        href: "/plan",
+        href: `/plan?step=${encodeURIComponent(step.id)}`,
         at: `${step.due.slice(0, 10)}T00:00:00`,
         priority: 0,
       });
@@ -164,7 +164,7 @@ export function buildNotices(input: NotifyInput): Notice[] {
         tone: "today",
         title: `مستحقة النهاردة: ${step.text}`,
         body: `مجال ${step.area}`,
-        href: "/plan",
+        href: `/plan?step=${encodeURIComponent(step.id)}`,
         at: input.now.toISOString(),
         priority: 1,
       });

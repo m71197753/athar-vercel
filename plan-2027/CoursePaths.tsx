@@ -52,7 +52,7 @@ export function CoursePaths({ states, onCycle }: Props) {
                         {done ? <Check size={13}/> : doing ? <CircleDot size={13}/> : null}
                       </button>
                     </div>
-                    <b className="ap-ep-title">{episode.title}</b>
+                    <a href={episode.url} target="_blank" rel="noreferrer" className="ap-ep-title" data-testid={`link-course-${episode.id}`}>{episode.title}</a>
                     <a href={episode.url} target="_blank" rel="noreferrer" className="ap-course-link">
                       افتح الحلقة <ExternalLink size={12}/>
                     </a>

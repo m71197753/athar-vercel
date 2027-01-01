@@ -121,3 +121,5 @@
 .nt-push-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .nt-today-list li.is-doing .nt-today-check { border-color:#b8873b; color:#b8873b; }
 .nt-today-list li.is-doing { background:color-mix(in srgb,#b8873b 7%,transparent); }
+.nt-today-link { color:inherit; text-decoration:none; }
+.nt-today-link:hover b { color:#3b706b; text-decoration:underline; }

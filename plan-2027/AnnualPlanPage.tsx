@@ -43,15 +43,25 @@ function StatusLine({ status }: { status: Status }) {
 }
 
 function StepRow({
-  step, today, onToggle, onSave, onDelete,
+  step, today, onToggle, onSave, onDelete, focused,
 }: {
   step: ViewStep;
   today: string;
   onToggle: () => void;
   onSave: (detail: { note: string; due: string }) => void;
   onDelete?: () => void;
+  focused?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!focused);
+  const rowRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!focused) return;
+    setOpen(true);
+    const timer = window.setTimeout(() => {
+      rowRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [focused]);
   const [draft, setDraft] = useState(step.note ?? "");
   const [draftDue, setDraftDue] = useState(step.due ?? "");
   const remaining = step.due ? daysUntil(step.due, today) : Number.POSITIVE_INFINITY;
@@ -63,7 +73,7 @@ function StepRow({
     setDraftDue(step.due ?? "");
   }, [step.note, step.due, open]);
   return (
-    <div className={`ap-step ${step.done ? "is-done" : ""} ${step.status === "doing" ? "is-doing" : ""} ${overdue ? "is-overdue" : ""}`} data-testid={`plan-step-${step.id}`}>
+    <div ref={rowRef} className={`ap-step ${step.done ? "is-done" : ""} ${step.status === "doing" ? "is-doing" : ""} ${overdue ? "is-overdue" : ""} ${focused ? "is-focused" : ""}`} data-testid={`plan-step-${step.id}`}>
       <button
         type="button"
         className="ap-step-check"
@@ -106,16 +116,18 @@ function StepRow({
 }
 
 function AreaCard({
-  area, today, onToggle, onNote, onAddStep, onDeleteStep, onDeleteArea,
+  area, today, onToggle, onNote, onAddStep, onDeleteStep, onDeleteArea, focusStep,
 }: {
   area: ViewArea;
   today: string;
+  focusStep?: string;
   onToggle: (stepId: string) => void;
   onNote: (stepId: string, detail: { note: string; due: string }) => void;
   onAddStep: (text: string, due: string) => void;
   onDeleteStep: (stepId: string) => void;
   onDeleteArea?: () => void;
 }) {
+  const hasFocus = !!focusStep && area.steps.some(step => step.id === focusStep);
   const [open, setOpen] = useState(true);
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState("");
@@ -150,6 +162,7 @@ function AreaCard({
             <StepRow
               key={step.id}
               step={step}
+              focused={step.id === focusStep}
               today={today}
               onToggle={() => onToggle(step.id)}
               onNote={detail => onNote(step.id, detail)}
@@ -190,6 +203,11 @@ export function AnnualPlanPage() {
   const dirtyRef = useRef(false);
   const userRef = useRef(user);
   const today = useMemo(localToday, []);
+  // ?step=<id> جاي من صفحة الإشعارات: بنفتح المجال بتاعه وننزل عليه.
+  const focusStep = useMemo(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("step") ?? "";
+  }, []);
 
   useEffect(() => { userRef.current = user; }, [user]);
 
@@ -430,6 +448,7 @@ export function AnnualPlanPage() {
               key={area.id}
               area={area}
               today={today}
+              focusStep={focusStep}
               onToggle={toggleStep}
               onNote={setNote}
               onAddStep={(text, due) => addStep(area.id, text, due)}

@@ -458,19 +458,21 @@ function PushCard({ city }: { city: PrayerCity }) {
     setTesting(true);
     setTestResult(null);
     const result = await sendTestPush();
+    const code = result.status ? ` (كود ${arDigits(result.status)})` : "";
+    const extra = result.error ? ` — ${result.error}` : "";
     setTestResult({
       sent: result.sent,
       message: result.sent
         ? "اتبعت — المفروض توصلك خلال ثواني."
         : result.reason === "timeout"
-          ? "مفيش رد من السيرفر في ١٢ ثانية — جرّب تاني، ولو كررها اعملي بلاغ."
+          ? "مفيش رد من السيرفر في ٢٥ ثانية — جرّب تاني، ولو كررها اعملي بلاغ."
           : result.reason === "keys"
-          ? "مفاتيح الإشعارات مش متطابقة — دوس «إيقاف» وبعدين «فعّل» تاني."
-          : result.reason === "no-subscription"
-          ? "مفيش اشتراك محفوظ على حسابك — دوس «فعّل إشعارات الموبايل» تاني."
-          : result.reason === "expired"
-            ? "الاشتراك القديم انتهى — فعّل الإشعارات من جديد."
-            : "مقدرتش أبعت دلوقتي، جرّب تاني بعد شوية.",
+            ? `السيرفر رفض الإرسال${code}: مفاتيح الإشعارات مش متطابقة. دوس «إيقاف» وبعدين «فعّل» تاني.${extra}`
+            : result.reason === "no-subscription"
+              ? "مفيش اشتراك محفوظ على حسابك — دوس «فعّل إشعارات الموبايل» تاني."
+              : result.reason === "expired"
+                ? `الاشتراك انتهى${code} — فعّل الإشعارات من جديد.${extra}`
+                : `الإرسال فشل${code}${extra || " — جرّب تاني بعد شوية."}`,
     });
     setTesting(false);
   };

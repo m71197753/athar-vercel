@@ -137,3 +137,43 @@
   .ap-months { max-width:none; }
 }
 @media(prefers-reduced-motion:reduce) { .annual-plan *, .annual-plan *::before, .annual-plan *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
+
+/* ويدجت الصلوات — نفس لغة التصميم (كروت، تيل، حدود ناعمة) */
+.ap-prayer { margin-top:13px; padding:clamp(14px,2.4vw,20px); border:1px solid var(--ap-line); border-radius:20px; background:linear-gradient(120deg,color-mix(in srgb,var(--ap-gold) 7%,var(--ap-paper)),var(--ap-paper) 65%); box-shadow:0 6px 20px color-mix(in srgb,var(--ap-ink) 4%,transparent); }
+.ap-prayer-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+.ap-prayer-title { display:flex; align-items:center; gap:10px; min-width:0; }
+.ap-prayer-mark { display:grid; flex:0 0 38px; width:38px; height:38px; place-items:center; border-radius:12px; color:var(--ap-teal); background:var(--ap-soft); }
+.ap-prayer-title b { display:block; font-size:14px; }
+.ap-prayer-title small { display:block; margin-top:2px; color:var(--ap-muted); font-size:10.5px; }
+.ap-prayer-tools { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+.ap-prayer-city { padding:7px 10px; border:1px solid var(--ap-line); border-radius:10px; color:var(--ap-ink); background:var(--ap-paper); font-family:inherit; font-size:11.5px; }
+.ap-prayer-switch { padding:7px 12px; border:1px solid var(--ap-line); border-radius:10px; color:var(--ap-muted); background:var(--ap-paper); font-family:inherit; font-size:11px; font-weight:700; cursor:pointer; }
+.ap-prayer-switch.is-on { border-color:color-mix(in srgb,var(--ap-teal) 40%,var(--ap-line)); color:var(--ap-teal); background:var(--ap-soft); }
+.ap-prayer-slots { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:7px; margin-top:12px; }
+.ap-prayer-slot { display:grid; justify-items:center; gap:2px; padding:10px 4px 8px; border:1px solid var(--ap-line); border-radius:13px; color:var(--ap-ink); background:var(--ap-paper); font-family:inherit; cursor:pointer; transition:border-color .15s,background .15s; }
+.ap-prayer-slot:hover { border-color:color-mix(in srgb,var(--ap-teal) 45%,var(--ap-line)); }
+.ap-prayer-slot.is-done { border-color:color-mix(in srgb,var(--ap-teal) 55%,var(--ap-line)); background:color-mix(in srgb,var(--ap-soft) 75%,var(--ap-paper)); }
+.ap-prayer-check { display:grid; width:24px; height:24px; place-items:center; border-radius:50%; color:var(--ap-muted); background:color-mix(in srgb,var(--ap-line) 45%,transparent); }
+.ap-prayer-slot.is-done .ap-prayer-check { color:#fff; background:var(--ap-teal); }
+.ap-prayer-slot b { font-size:11.5px; font-weight:700; }
+.ap-prayer-slot small { color:var(--ap-muted); font-size:10px; font-variant-numeric:tabular-nums; }
+.ap-prayer-slot em { color:color-mix(in srgb,var(--ap-muted) 70%,transparent); font-size:8.5px; font-style:normal; }
+.ap-prayer-loading,.ap-prayer-error { display:flex; align-items:center; gap:6px; margin:8px 0 0; color:var(--ap-muted); font-size:10.5px; }
+.ap-prayer-error { color:var(--ap-danger); }
+.ap-prayer-calendar { margin-top:13px; padding-top:11px; border-top:1px dashed var(--ap-line); }
+.ap-prayer-cal-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:7px; }
+.ap-prayer-cal-head b { font-size:12px; }
+.ap-prayer-cal-head small { color:var(--ap-muted); font-size:9.5px; }
+.ap-prayer-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.ap-prayer-weekday { padding-bottom:3px; color:var(--ap-muted); font-size:9px; text-align:center; }
+.ap-prayer-day { display:grid; min-height:26px; place-items:center; border:1px solid transparent; border-radius:8px; color:var(--ap-ink); background:color-mix(in srgb,var(--ap-line) 26%,transparent); font-size:10px; font-variant-numeric:tabular-nums; }
+.ap-prayer-day.is-blank { background:transparent; }
+.ap-prayer-day.is-future { color:color-mix(in srgb,var(--ap-muted) 60%,transparent); background:transparent; border-color:color-mix(in srgb,var(--ap-line) 60%,transparent); }
+.ap-prayer-day.lvl-1 { background:color-mix(in srgb,var(--ap-teal) 14%,var(--ap-paper)); }
+.ap-prayer-day.lvl-2 { background:color-mix(in srgb,var(--ap-teal) 24%,var(--ap-paper)); }
+.ap-prayer-day.lvl-3 { background:color-mix(in srgb,var(--ap-teal) 34%,var(--ap-paper)); }
+.ap-prayer-day.lvl-4 { background:color-mix(in srgb,var(--ap-teal) 46%,var(--ap-paper)); color:#fff; }
+.ap-prayer-day.lvl-5 { background:color-mix(in srgb,var(--ap-teal) 58%,var(--ap-paper)); color:#fff; }
+.ap-prayer-day.lvl-6 { background:var(--ap-teal); color:#fff; font-weight:700; }
+.ap-prayer-day.is-today { outline:2px solid var(--ap-gold); outline-offset:1px; }
+@media (max-width:720px){ .ap-prayer-slots{grid-template-columns:repeat(3,minmax(0,1fr));} }

@@ -5,6 +5,11 @@ import {
   Plus, RotateCcw, Sparkles, Target, Trash2, X,
 } from "lucide-react";
 import { PLAN_2027_TEMPLATE, PLAN_TEMPLATES } from "./plan-template-2027";
+import { PrayerTracker } from "./PrayerTracker";
+import {
+  PRAYER_AREA_ID, defaultPrayerSettings, marksOfDay, prayerRate, prayerStepId, setMark,
+  type PrayerKey, type PrayerSettings,
+} from "./prayer-model";
 import {
   PLAN_MAX_BYTES, PLAN_META_KEY, arDigits, buildAreas, countOf, daysUntil, emptyPlan,
   formatDue, localToday, pad, readPlan, templateOf,
@@ -222,19 +227,57 @@ export function AnnualPlanPage() {
   }, []);
 
   const areas = useMemo(() => (plan ? buildAreas(plan) : []), [plan]);
-  const allSteps = useMemo(() => areas.flatMap(area => area.steps), [areas]);
-  const overall = countOf(allSteps);
+  const prayerLog = plan?.prayer?.log;
+  const prayerSettings: PrayerSettings = {
+    on: plan?.prayer?.on !== false,
+    cityId: plan?.prayer?.cityId ?? defaultPrayerSettings().cityId,
+  };
+  // مجال «العبادات» بيتحرّك من سجل الصلوات النهاردة — نفس البيانات اللي في الويدجت.
+  const areasLive = useMemo(() => {
+    const todayMarks = marksOfDay(prayerLog, today);
+    return areas.map(area => area.id !== PRAYER_AREA_ID ? area : {
+      ...area,
+      steps: area.steps.map(step => ({ ...step, done: todayMarks.find(mark => prayerStepId(mark.key) === step.id)?.done ?? false })),
+    });
+  }, [areas, prayerLog, today]);
+  const allSteps = useMemo(() => areasLive.flatMap(area => area.steps), [areasLive]);
+  const worshipCount = useMemo(() => areasLive.filter(area => area.id === PRAYER_AREA_ID).reduce((sum, area) => sum + area.steps.length, 0), [areasLive]);
+  const normalSteps = useMemo(() => areasLive.filter(area => area.id !== PRAYER_AREA_ID).flatMap(area => area.steps), [areasLive]);
+  const prayerRatePct = prayerRate(prayerLog, today, 30);
+  const overall = useMemo(() => {
+    const base = countOf(normalSteps);
+    if (!worshipCount) return base;
+    const done = base.done + Math.round((prayerRatePct / 100) * worshipCount);
+    const total = base.total + worshipCount;
+    return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+  }, [normalSteps, worshipCount, prayerRatePct]);
   const overdueCount = allSteps.filter(step => !step.done && step.due && daysUntil(step.due, today) < 0).length;
   const weekCount = allSteps.filter(step => !step.done && step.due && daysUntil(step.due, today) >= 0 && daysUntil(step.due, today) <= 7).length;
   const template = plan ? templateOf(plan.templateId) : null;
 
-  const toggleStep = (stepId: string) => update(current => {
+  const toggleStep = (stepId: string) => {
+    if (stepId.startsWith("worship-")) {
+      const key = stepId.replace("worship-", "") as PrayerKey;
+      const marked = marksOfDay(plan?.prayer?.log, today).find(mark => mark.key === key)?.done ?? false;
+      markPrayer(key, !marked);
+      return;
+    }
+    update(current => {
     const state = { ...(current.steps ?? {}) };
     const previous = state[stepId] ?? {};
     const done = !previous.done;
     state[stepId] = { ...previous, done, doneAt: done ? localToday() : undefined };
     return { ...current, steps: state };
-  });
+    });
+  };
+
+  // تعليم صلاة بيكتب في سجل الصلوات (مش في خطوات الخطة)، فالويدجت والمجال بيفضلوا نفس الحاجة.
+  const markPrayer = (key: PrayerKey, done: boolean) => update(current => ({
+    ...current,
+    prayer: { ...(current.prayer ?? {}), log: setMark(current.prayer?.log, today, key, done) },
+  }));
+  const setPrayerCity = (cityId: string) => update(current => ({ ...current, prayer: { ...(current.prayer ?? {}), cityId } }));
+  const setPrayerOn = (on: boolean) => update(current => ({ ...current, prayer: { ...(current.prayer ?? {}), on } }));
 
   const setNote = (stepId: string, detail: { note: string; due: string }) => update(current => {
     const state = { ...(current.steps ?? {}) };
@@ -309,6 +352,17 @@ export function AnnualPlanPage() {
         </div>
       </header>
 
+      {plan.templateId && (
+        <PrayerTracker
+          log={prayerLog}
+          settings={prayerSettings}
+          today={today}
+          onMark={markPrayer}
+          onCity={setPrayerCity}
+          onToggleOn={setPrayerOn}
+        />
+      )}
+
       <section className="ap-stats" aria-label="ملخص الخطة">
         <div className="ap-stat"><span className="ap-stat-icon ap-stat-done"><CircleCheck size={17}/></span><b>{arDigits(overall.done)}</b><small>خطوة تمت</small></div>
         <div className="ap-stat"><span className="ap-stat-icon"><Target size={17}/></span><b>{arDigits(overall.total - overall.done)}</b><small>خطوة متبقية</small></div>
@@ -336,7 +390,7 @@ export function AnnualPlanPage() {
 
       {overall.total > 0 && (
         <section className="ap-areas" aria-label="مجالات الخطة">
-          {areas.map(area => (
+          {areasLive.map(area => (
             <AreaCard
               key={area.id}
               area={area}

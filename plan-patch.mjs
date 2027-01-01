@@ -19,7 +19,7 @@ const copy = (folder, files, target) => {
   for (const file of files) fs.copyFileSync(path.join(here, folder, file), path.join(dir, file));
 };
 
-copy("plan-2027", ["AnnualPlanPage.tsx", "annual-plan.css", "plan-template-2027.ts", "plan-model.ts"], "plan");
+copy("plan-2027", ["AnnualPlanPage.tsx", "annual-plan.css", "plan-template-2027.ts", "plan-model.ts", "PrayerTracker.tsx", "prayer-model.ts"], "plan");
 copy("plan-2027/notify", ["NotificationsPage.tsx", "notifications.ts", "notifications.css", "push-client.ts"], "notify");
 
 // سيرفر إشعارات الموبايل: مكتبة الإرسال + مسار /api/push/*

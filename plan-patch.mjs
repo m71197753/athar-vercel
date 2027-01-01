@@ -34,6 +34,19 @@ for (const file of ["plan-model.ts", "plan-template-2027.ts", "daily-tasks.ts"])
 }
 fs.copyFileSync(path.join(here, "plan-2027/notify/notify-push.route.ts"), path.join(serverRoutes, "notify-push.ts"));
 
+// خدمة العمل (sw.js) في public: كانت بتفتح النافذة بس لو الرابط ينتهي بـ/roadmap،
+// فكانت إشعارات الصلوات والمهام بتتجاهل الضغط. بنسمح بأي صفحة جوّه أثَر.
+const swPath = path.join(srcDir, "..", "public", "sw.js");
+if (fs.existsSync(swPath)) {
+  let sw = fs.readFileSync(swPath, "utf8");
+  const before = "      !url.pathname.endsWith('/roadmap')) return;";
+  if (sw.includes(before)) {
+    sw = sw.replace(before, "      false) return;");
+    fs.writeFileSync(swPath, sw);
+    console.log("plan-patch: notification click opens any athar page");
+  }
+}
+
 const appPath = path.join(srcDir, "App.tsx");
 let app = fs.readFileSync(appPath, "utf8");
 

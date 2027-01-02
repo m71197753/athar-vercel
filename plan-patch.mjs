@@ -34,6 +34,23 @@ for (const file of ["plan-model.ts", "plan-template-2027.ts", "daily-tasks.ts"])
 }
 fs.copyFileSync(path.join(here, "plan-2027/notify/notify-push.route.ts"), path.join(serverRoutes, "notify-push.ts"));
 
+// حارس: أي اسم من push-client بيتستخدم في الصفحة لازم يكون مستورد فعلاً.
+// (نشر 39a3362 و7458b61 طلّعوا صفحة الإشعارات مكسورة بـReferenceError لأن الاستيراد ناقص،
+// والبناء مش بيعمل typecheck فمحدش لقطها.)
+const pushClientNames = ["currentPushStatus", "disablePush", "enablePush", "pushSupported", "sendTestPush", "fetchServerPushStatus"];
+const pagePath = path.join(here, "plan-2027/notify/NotificationsPage.tsx");
+const pageSource = fs.readFileSync(pagePath, "utf8");
+const importMatch = /import\s*\{([\s\S]*?)\}\s*from\s*"\.\/push-client"/.exec(pageSource);
+if (!importMatch) throw new Error("plan-patch: NotificationsPage does not import ./push-client");
+const imported = importMatch[1];
+const body = pageSource.replace(importMatch[0], "");
+for (const name of pushClientNames) {
+  const used = new RegExp(`\\b${name}\\b`).test(body);
+  if (used && !new RegExp(`\\b${name}\\b`).test(imported)) {
+    throw new Error(`plan-patch: NotificationsPage uses ${name} without importing it from ./push-client`);
+  }
+}
+
 // خدمة العمل (sw.js) في public: كانت بتفتح النافذة بس لو الرابط ينتهي بـ/roadmap،
 // فكانت إشعارات الصلوات والمهام بتتجاهل الضغط. بنسمح بأي صفحة جوّه أثَر.
 const swPath = path.join(srcDir, "..", "public", "sw.js");

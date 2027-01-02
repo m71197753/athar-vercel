@@ -14,7 +14,7 @@ import {
 import { PLAN_META_KEY, buildAreas, localToday as planToday, readPlan } from "../plan/plan-model";
 import { dayProgress, tasksOfDay, type TaskStates } from "../plan/daily-tasks";
 import {
-  currentPushStatus, disablePush, enablePush, fetchServerPushStatus, pushSupported, sendTestPush,
+  currentPushStatus, disablePush, enablePush, fetchServerPushStatus, pushSupported, resyncPush, sendTestPush,
   type PushStatus, type ServerPushStatus,
 } from "./push-client";
 import {
@@ -427,9 +427,20 @@ function PushCard({ city }: { city: PrayerCity }) {
   useEffect(() => {
     if (!supported) return;
     let alive = true;
-    currentPushStatus().then(value => { if (alive) setStatus(value); });
+    currentPushStatus().then(value => {
+      if (!alive) return;
+      setStatus(value);
+      // إصلاح ذاتي: اشتراك قديم بمفتاح قديم، أو مش محفوظ على السيرفر — بنصلحه من غير ما يدوس.
+      if (value === "on") {
+        resyncPush(city.id).then(next => {
+          if (!alive || !next) return;
+          setStatus(next);
+          fetchServerPushStatus().then(fresh => { if (alive && fresh) setServer(fresh); });
+        }).catch(() => undefined);
+      }
+    });
     return () => { alive = false; };
-  }, [supported]);
+  }, [supported, city.id]);
 
   const [detail, setDetail] = useState<string | null>(null);
   const [server, setServer] = useState<ServerPushStatus | null>(null);

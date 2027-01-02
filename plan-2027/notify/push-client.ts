@@ -33,6 +33,64 @@ function keyToBytes(base64: string) {
   return bytes;
 }
 
+/** المفتاح العام الحالي من السيرفر، أو null لو مش متاح. */
+async function serverKey(): Promise<Uint8Array | null> {
+  const response = await withTimeout(fetch(`${basePath}/api/push/key`), 12_000, "key").catch(() => null);
+  if (!response || !response.ok) return null;
+  const { key } = (await response.json()) as { key?: string };
+  return key ? keyToBytes(key) : null;
+}
+
+/** هل الاشتراك ده اتعمل بنفس المفتاح اللي السيرفر بيبعت بيه دلوقتي؟ */
+function madeWithKey(subscription: PushSubscription, wanted: Uint8Array) {
+  const used = subscription.options?.applicationServerKey
+    ? new Uint8Array(subscription.options.applicationServerKey as ArrayBuffer) : null;
+  return !!used && used.length === wanted.length && used.every((byte, index) => byte === wanted[index]);
+}
+
+async function saveSubscription(subscription: PushSubscription, cityId: string) {
+  const saved = await withTimeout(fetch(`${basePath}/api/push/subscribe`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ subscription: subscription.toJSON(), cityId }),
+  }), 15_000, "save").catch(() => null);
+  return !!saved && saved.ok;
+}
+
+/**
+ * إصلاح ذاتي عند فتح الصفحة، من غير ما المستخدم يدوس حاجة:
+ * - الاشتراك موجود على المتصفح بس مش محفوظ على السيرفر → بنحفظه.
+ * - الاشتراك اتعمل بمفتاح قديم بعد ما مفاتيح السيرفر اتغيرت → بنعيد الاشتراك بالمفتاح الحالي.
+ */
+export async function resyncPush(cityId: string): Promise<PushStatus | null> {
+  if (!pushSupported()) return null;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration(`${basePath}/`);
+    if (!registration) return null;
+    const existing = await registration.pushManager.getSubscription();
+    if (!existing) return null;
+    const wanted = await serverKey();
+    if (!wanted) return null;
+    if (!madeWithKey(existing, wanted)) {
+      await existing.unsubscribe().catch(() => undefined);
+      const fresh = await withTimeout(registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: wanted,
+      }), 25_000, "subscribe").catch(() => null);
+      if (!fresh) return null;
+      return (await saveSubscription(fresh, cityId)) ? "on" : null;
+    }
+    const status = await fetchServerPushStatus();
+    if (status && !status.subscribed) {
+      return (await saveSubscription(existing, cityId)) ? "on" : null;
+    }
+    return "on";
+  } catch {
+    return null;
+  }
+}
+
 export async function currentPushStatus(): Promise<PushStatus> {
   if (!pushSupported()) return "unsupported";
   try {
@@ -71,9 +129,7 @@ export async function enablePush(cityId: string): Promise<EnableResult> {
     const wanted = keyToBytes(key);
     let existing = await registration.pushManager.getSubscription();
     if (existing) {
-      const used = existing.options?.applicationServerKey ? new Uint8Array(existing.options.applicationServerKey as ArrayBuffer) : null;
-      const same = used && used.length === wanted.length && used.every((byte, index) => byte === wanted[index]);
-      if (!same) {
+      if (!madeWithKey(existing, wanted)) {
         await existing.unsubscribe().catch(() => undefined);
         existing = null;
       }
@@ -85,13 +141,9 @@ export async function enablePush(cityId: string): Promise<EnableResult> {
     if (!subscription) return { status: "error", detail: "المتصفح مش عايز يسجّل اشتراك إشعارات. اقفل النافذة اللي ظهرت (أو نافذة السماح) واعمل ريفريش وجرب تاني." };
 
     // ٥) رفع الاشتراك للسيرفر
-    const saved = await withTimeout(fetch(`${basePath}/api/push/subscribe`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ subscription: subscription.toJSON(), cityId }),
-    }), 15_000, "save").catch(() => null);
-    if (!saved || !saved.ok) return { status: "error", detail: "الاشتراك اتكوّن بس ماقدرتش أحفظه في حسابك. جرّب تاني." };
+    if (!(await saveSubscription(subscription, cityId))) {
+      return { status: "error", detail: "الاشتراك اتكوّن بس ماقدرتش أحفظه في حسابك. جرّب تاني." };
+    }
     return { status: "on" };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

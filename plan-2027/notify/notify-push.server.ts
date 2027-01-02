@@ -274,8 +274,9 @@ export async function sendTestPush(userId: string) {
 export async function unsubscribeUser(userId: string) {
   const user = await clerkClient.users.getUser(userId);
   const existing = user.privateMetadata as Record<string, unknown>;
-  const { push: _drop, ...rest } = existing;
-  await clerkClient.users.updateUserMetadata(userId, { privateMetadata: rest });
+  // Clerk بيدمج الـmetadata بدل ما يستبدلها، فحذف المفتاح من الكائن مش بيمسحه.
+  // لازم نكتب null صريح عشان readPushMeta يرجّع فاضي والاشتراك يتشال فعلاً.
+  await clerkClient.users.updateUserMetadata(userId, { privateMetadata: { ...existing, push: null } });
 }
 
 /**
